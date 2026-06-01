@@ -1,0 +1,204 @@
+!SESSION 2026-05-29 16:39:10.642 -----------------------------------------------
+eclipse.buildId=4.20.0.I20210611-1600
+java.version=19.0.1
+java.vendor=Eclipse Adoptium
+BootLoader constants: OS=win32, ARCH=x86_64, WS=win32, NL=zh_CN
+Framework arguments:  -product org.eclipse.epp.package.cpp.product
+Command-line arguments:  -os win32 -ws win32 -arch x86_64 -product org.eclipse.epp.package.cpp.product
+
+!ENTRY br.ufal.ic.colligens 4 0 2026-05-29 16:39:11.065
+!MESSAGE FrameworkEvent ERROR
+!STACK 0
+org.osgi.framework.BundleException: Could not resolve module: br.ufal.ic.colligens [3]
+  Unresolved requirement: Require-Bundle: de.ovgu.featureide.fm.core
+
+	at org.eclipse.osgi.container.Module.start(Module.java:463)
+	at org.eclipse.osgi.container.ModuleContainer$ContainerStartLevel$2.run(ModuleContainer.java:1849)
+	at org.eclipse.osgi.internal.framework.EquinoxContainerAdaptor$1$1.execute(EquinoxContainerAdaptor.java:136)
+	at org.eclipse.osgi.container.ModuleContainer$ContainerStartLevel.incStartLevel(ModuleContainer.java:1842)
+	at org.eclipse.osgi.container.ModuleContainer$ContainerStartLevel.incStartLevel(ModuleContainer.java:1783)
+	at org.eclipse.osgi.container.ModuleContainer$ContainerStartLevel.doContainerStartLevel(ModuleContainer.java:1747)
+	at org.eclipse.osgi.container.ModuleContainer$ContainerStartLevel.dispatchEvent(ModuleContainer.java:1669)
+	at org.eclipse.osgi.container.ModuleContainer$ContainerStartLevel.dispatchEvent(ModuleContainer.java:1)
+	at org.eclipse.osgi.framework.eventmgr.EventManager.dispatchEvent(EventManager.java:234)
+	at org.eclipse.osgi.framework.eventmgr.EventManager$EventThread.run(EventManager.java:345)
+
+!ENTRY org.eclipse.ui 2 0 2026-05-29 16:39:53.413
+!MESSAGE Warnings while parsing the key bindings from the 'org.eclipse.ui.commands' and 'org.eclipse.ui.bindings' extension point
+!SUBENTRY 1 org.eclipse.ui 2 0 2026-05-29 16:39:53.413
+!MESSAGE Cannot bind to an undefined command: plug-in='cn.com.flagchip.menu.ui', id='cn.com.flagchip.commands.runUnlock'
+
+!ENTRY org.eclipse.jface 2 0 2026-05-29 16:39:54.109
+!MESSAGE Keybinding conflicts occurred.  They may interfere with normal accelerator operation.
+!SUBENTRY 1 org.eclipse.jface 2 0 2026-05-29 16:39:54.109
+!MESSAGE A conflict occurred for CTRL+7:
+Binding(CTRL+7,
+	ParameterizedCommand(Command(cn.com.flagchip.commands.runExt,Run External Tools,
+		,
+		Category(cn.com.flagchip.commands.category,FC Category,null,true),
+		org.eclipse.ui.internal.WorkbenchHandlerServiceHandler@1fca53a7,
+		[Parameter(cn.com.flagchip.runExt.msg,Message,null,true)],,true),null),
+	org.eclipse.ui.defaultAcceleratorConfiguration,
+	org.eclipse.ui.contexts.window,,,system)
+Binding(CTRL+7,
+	ParameterizedCommand(Command(cn.com.flagchip.commands.runAstyle,Run A-Style,
+		,
+		Category(cn.com.flagchip.commands.category,FC Category,null,true),
+		org.eclipse.ui.internal.WorkbenchHandlerServiceHandler@40dee07b,
+		[Parameter(cn.com.flagchip.runAstyle.msg,Message,null,true)],,true),null),
+	org.eclipse.ui.defaultAcceleratorConfiguration,
+	org.eclipse.ui.contexts.window,,,system)
+Binding(CTRL+7,
+	ParameterizedCommand(Command(cn.com.flagchip.commands.jlinkLoadBin,Jlink Load Bin,
+		,
+		Category(cn.com.flagchip.commands.category,FC Category,null,true),
+		org.eclipse.ui.internal.WorkbenchHandlerServiceHandler@21e39b82,
+		,,true),null),
+	org.eclipse.ui.defaultAcceleratorConfiguration,
+	org.eclipse.ui.contexts.window,,,system)
+
+!ENTRY org.eclipse.ui 4 4 2026-05-29 16:39:55.475
+!MESSAGE Plugin cn.com.flagchip.editor.ui, extension org.eclipse.ui.editors: Unknown editor with id: net.sourceforge.ehep.editors.HexEditor
+
+!ENTRY org.eclipse.update.configurator 4 0 2026-05-29 16:39:58.015
+!MESSAGE Can't find bundle for base name feature, locale zh_CN
+
+!ENTRY org.eclipse.update.configurator 4 0 2026-05-29 16:39:58.043
+!MESSAGE Can't find bundle for base name feature, locale zh_CN
+
+!ENTRY org.eclipse.cdt.core 1 0 2026-05-29 16:42:19.510
+!MESSAGE Indexed 'MCAL_FC7300F8MDT_FC_Demo' (266 sources, 997 headers) in 10.6 sec: 44,720 declarations; 226,434 references; 0 unresolved inclusions; 5 syntax errors; 0 unresolved names (0%)
+!SESSION 2026-05-29 17:08:43.582 -----------------------------------------------
+eclipse.buildId=4.20.0.I20210611-1600
+java.version=19.0.1
+java.vendor=Eclipse Adoptium
+BootLoader constants: OS=win32, ARCH=x86_64, WS=win32, NL=zh_CN
+Framework arguments:  -product org.eclipse.epp.package.cpp.product
+Command-line arguments:  -os win32 -ws win32 -arch x86_64 -product org.eclipse.epp.package.cpp.product
+
+!ENTRY br.ufal.ic.colligens 4 0 2026-05-29 17:08:44.001
+!MESSAGE FrameworkEvent ERROR
+!STACK 0
+org.osgi.framework.BundleException: Could not resolve module: br.ufal.ic.colligens [3]
+  Unresolved requirement: Require-Bundle: de.ovgu.featureide.fm.core
+
+	at org.eclipse.osgi.container.Module.start(Module.java:463)
+	at org.eclipse.osgi.container.ModuleContainer$ContainerStartLevel$2.run(ModuleContainer.java:1849)
+	at org.eclipse.osgi.internal.framework.EquinoxContainerAdaptor$1$1.execute(EquinoxContainerAdaptor.java:136)
+	at org.eclipse.osgi.container.ModuleContainer$ContainerStartLevel.incStartLevel(ModuleContainer.java:1842)
+	at org.eclipse.osgi.container.ModuleContainer$ContainerStartLevel.incStartLevel(ModuleContainer.java:1783)
+	at org.eclipse.osgi.container.ModuleContainer$ContainerStartLevel.doContainerStartLevel(ModuleContainer.java:1747)
+	at org.eclipse.osgi.container.ModuleContainer$ContainerStartLevel.dispatchEvent(ModuleContainer.java:1669)
+	at org.eclipse.osgi.container.ModuleContainer$ContainerStartLevel.dispatchEvent(ModuleContainer.java:1)
+	at org.eclipse.osgi.framework.eventmgr.EventManager.dispatchEvent(EventManager.java:234)
+	at org.eclipse.osgi.framework.eventmgr.EventManager$EventThread.run(EventManager.java:345)
+
+!ENTRY org.eclipse.ui 2 0 2026-05-29 17:08:46.019
+!MESSAGE Warnings while parsing the key bindings from the 'org.eclipse.ui.commands' and 'org.eclipse.ui.bindings' extension point
+!SUBENTRY 1 org.eclipse.ui 2 0 2026-05-29 17:08:46.019
+!MESSAGE Cannot bind to an undefined command: plug-in='cn.com.flagchip.menu.ui', id='cn.com.flagchip.commands.runUnlock'
+
+!ENTRY org.eclipse.jface 2 0 2026-05-29 17:08:46.630
+!MESSAGE Keybinding conflicts occurred.  They may interfere with normal accelerator operation.
+!SUBENTRY 1 org.eclipse.jface 2 0 2026-05-29 17:08:46.630
+!MESSAGE A conflict occurred for CTRL+7:
+Binding(CTRL+7,
+	ParameterizedCommand(Command(cn.com.flagchip.commands.runExt,Run External Tools,
+		,
+		Category(cn.com.flagchip.commands.category,FC Category,null,true),
+		org.eclipse.ui.internal.WorkbenchHandlerServiceHandler@2ac9e53c,
+		[Parameter(cn.com.flagchip.runExt.msg,Message,null,true)],,true),null),
+	org.eclipse.ui.defaultAcceleratorConfiguration,
+	org.eclipse.ui.contexts.window,,,system)
+Binding(CTRL+7,
+	ParameterizedCommand(Command(cn.com.flagchip.commands.runAstyle,Run A-Style,
+		,
+		Category(cn.com.flagchip.commands.category,FC Category,null,true),
+		org.eclipse.ui.internal.WorkbenchHandlerServiceHandler@4ac7856f,
+		[Parameter(cn.com.flagchip.runAstyle.msg,Message,null,true)],,true),null),
+	org.eclipse.ui.defaultAcceleratorConfiguration,
+	org.eclipse.ui.contexts.window,,,system)
+Binding(CTRL+7,
+	ParameterizedCommand(Command(cn.com.flagchip.commands.jlinkLoadBin,Jlink Load Bin,
+		,
+		Category(cn.com.flagchip.commands.category,FC Category,null,true),
+		org.eclipse.ui.internal.WorkbenchHandlerServiceHandler@432f4626,
+		,,true),null),
+	org.eclipse.ui.defaultAcceleratorConfiguration,
+	org.eclipse.ui.contexts.window,,,system)
+
+!ENTRY org.eclipse.ui 4 4 2026-05-29 17:08:46.677
+!MESSAGE Plugin cn.com.flagchip.editor.ui, extension org.eclipse.ui.editors: Unknown editor with id: net.sourceforge.ehep.editors.HexEditor
+
+!ENTRY org.eclipse.update.configurator 4 0 2026-05-29 17:08:49.501
+!MESSAGE Can't find bundle for base name feature, locale zh_CN
+
+!ENTRY org.eclipse.update.configurator 4 0 2026-05-29 17:08:49.536
+!MESSAGE Can't find bundle for base name feature, locale zh_CN
+!SESSION 2026-05-30 10:15:26.386 -----------------------------------------------
+eclipse.buildId=4.20.0.I20210611-1600
+java.version=19.0.1
+java.vendor=Eclipse Adoptium
+BootLoader constants: OS=win32, ARCH=x86_64, WS=win32, NL=zh_CN
+Framework arguments:  -product org.eclipse.epp.package.cpp.product
+Command-line arguments:  -os win32 -ws win32 -arch x86_64 -product org.eclipse.epp.package.cpp.product
+
+!ENTRY br.ufal.ic.colligens 4 0 2026-05-30 10:15:26.792
+!MESSAGE FrameworkEvent ERROR
+!STACK 0
+org.osgi.framework.BundleException: Could not resolve module: br.ufal.ic.colligens [3]
+  Unresolved requirement: Require-Bundle: de.ovgu.featureide.fm.core
+
+	at org.eclipse.osgi.container.Module.start(Module.java:463)
+	at org.eclipse.osgi.container.ModuleContainer$ContainerStartLevel$2.run(ModuleContainer.java:1849)
+	at org.eclipse.osgi.internal.framework.EquinoxContainerAdaptor$1$1.execute(EquinoxContainerAdaptor.java:136)
+	at org.eclipse.osgi.container.ModuleContainer$ContainerStartLevel.incStartLevel(ModuleContainer.java:1842)
+	at org.eclipse.osgi.container.ModuleContainer$ContainerStartLevel.incStartLevel(ModuleContainer.java:1783)
+	at org.eclipse.osgi.container.ModuleContainer$ContainerStartLevel.doContainerStartLevel(ModuleContainer.java:1747)
+	at org.eclipse.osgi.container.ModuleContainer$ContainerStartLevel.dispatchEvent(ModuleContainer.java:1669)
+	at org.eclipse.osgi.container.ModuleContainer$ContainerStartLevel.dispatchEvent(ModuleContainer.java:1)
+	at org.eclipse.osgi.framework.eventmgr.EventManager.dispatchEvent(EventManager.java:234)
+	at org.eclipse.osgi.framework.eventmgr.EventManager$EventThread.run(EventManager.java:345)
+
+!ENTRY org.eclipse.ui 2 0 2026-05-30 10:15:29.839
+!MESSAGE Warnings while parsing the key bindings from the 'org.eclipse.ui.commands' and 'org.eclipse.ui.bindings' extension point
+!SUBENTRY 1 org.eclipse.ui 2 0 2026-05-30 10:15:29.839
+!MESSAGE Cannot bind to an undefined command: plug-in='cn.com.flagchip.menu.ui', id='cn.com.flagchip.commands.runUnlock'
+
+!ENTRY org.eclipse.jface 2 0 2026-05-30 10:15:30.480
+!MESSAGE Keybinding conflicts occurred.  They may interfere with normal accelerator operation.
+!SUBENTRY 1 org.eclipse.jface 2 0 2026-05-30 10:15:30.480
+!MESSAGE A conflict occurred for CTRL+7:
+Binding(CTRL+7,
+	ParameterizedCommand(Command(cn.com.flagchip.commands.runExt,Run External Tools,
+		,
+		Category(cn.com.flagchip.commands.category,FC Category,null,true),
+		org.eclipse.ui.internal.WorkbenchHandlerServiceHandler@2a259f6f,
+		[Parameter(cn.com.flagchip.runExt.msg,Message,null,true)],,true),null),
+	org.eclipse.ui.defaultAcceleratorConfiguration,
+	org.eclipse.ui.contexts.window,,,system)
+Binding(CTRL+7,
+	ParameterizedCommand(Command(cn.com.flagchip.commands.runAstyle,Run A-Style,
+		,
+		Category(cn.com.flagchip.commands.category,FC Category,null,true),
+		org.eclipse.ui.internal.WorkbenchHandlerServiceHandler@7ccf6114,
+		[Parameter(cn.com.flagchip.runAstyle.msg,Message,null,true)],,true),null),
+	org.eclipse.ui.defaultAcceleratorConfiguration,
+	org.eclipse.ui.contexts.window,,,system)
+Binding(CTRL+7,
+	ParameterizedCommand(Command(cn.com.flagchip.commands.jlinkLoadBin,Jlink Load Bin,
+		,
+		Category(cn.com.flagchip.commands.category,FC Category,null,true),
+		org.eclipse.ui.internal.WorkbenchHandlerServiceHandler@3df3410a,
+		,,true),null),
+	org.eclipse.ui.defaultAcceleratorConfiguration,
+	org.eclipse.ui.contexts.window,,,system)
+
+!ENTRY org.eclipse.ui 4 4 2026-05-30 10:15:30.526
+!MESSAGE Plugin cn.com.flagchip.editor.ui, extension org.eclipse.ui.editors: Unknown editor with id: net.sourceforge.ehep.editors.HexEditor
+
+!ENTRY org.eclipse.update.configurator 4 0 2026-05-30 10:15:33.980
+!MESSAGE Can't find bundle for base name feature, locale zh_CN
+
+!ENTRY org.eclipse.update.configurator 4 0 2026-05-30 10:15:34.013
+!MESSAGE Can't find bundle for base name feature, locale zh_CN
