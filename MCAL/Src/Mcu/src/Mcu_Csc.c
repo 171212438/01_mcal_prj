@@ -204,30 +204,25 @@ MCU_TEXT_SECTION static boolean CSC0_GetAonClockStatus(void)
  *
  * @param pCsc0ClkOut pointer to Csc0ClkOut instance for clock out configuration
  */
-MCU_TEXT_SECTION void CSC0_SetClockout(const CSC0_ClkoutType *pCsc0ClkOut)
-{
-    uint32 u32Temp;
+MCU_TEXT_SECTION void CSC0_SetClockout(const CSC0_ClkoutType *pCsc0ClkOut) {
+  uint32 u32Temp;
 
-    /* configuration sequence
-       1. Disable CLKOUTEN
-       2. Set CLKOUTSEL
-       3. Enable CLKOUTEN    */
-    CSC0_HWA_DisableClockOut(s_apCsc0Base[0]);
+  /* configuration sequence
+     1. Disable CLKOUTEN
+     2. Set CLKOUTSEL
+     3. Enable CLKOUTEN    */
+  CSC0_HWA_DisableClockOut(s_apCsc0Base[0]);
 
-    if ((boolean)TRUE == pCsc0ClkOut->bEnable)
-    {
-        /* configure CLKOUT */
-        u32Temp = (uint32)(CSC0_CLKOUT_CTRL_CLKOUT_SEL(pCsc0ClkOut->eSource) |
-                           CSC0_CLKOUT_CTRL_CLKOUT_DIV(pCsc0ClkOut->eDivider));
-        CSC0_HWA_SetClkOutCtrl(s_apCsc0Base[0], u32Temp);
+  if ((boolean)TRUE == pCsc0ClkOut->bEnable) {
+    /* configure CLKOUT */
+    u32Temp = (uint32)(CSC0_CLKOUT_CTRL_CLKOUT_SEL(pCsc0ClkOut->eSource) | CSC0_CLKOUT_CTRL_CLKOUT_DIV(pCsc0ClkOut->eDivider));
+    CSC0_HWA_SetClkOutCtrl(s_apCsc0Base[0], u32Temp);
 
-        /* enable CSC0 CLKOUT */
-        CSC0_HWA_EnableClockOut(s_apCsc0Base[0]);
-    }
-    else
-    {
-        /* Do nothing*/
-    }
+    /* enable CSC0 CLKOUT */
+    CSC0_HWA_EnableClockOut(s_apCsc0Base[0]);
+  } else {
+    /* Do nothing*/
+  }
 }
 
 /**
@@ -235,33 +230,25 @@ MCU_TEXT_SECTION void CSC0_SetClockout(const CSC0_ClkoutType *pCsc0ClkOut)
  *
  * @param pAonclkSrcType pointer to AONCLKSR instance for AON clock source configuration
  */
-MCU_TEXT_SECTION void CSC0_SetAonClkSrc(const CSC0_AONCLKSRType *pAonclkSrcType)
-{
-    /* PRQA S 0306 ++ #Misra-C:2012 Rule-11.4 A conversion should not be performed between a pointer
-     * to object and an integer type Reason: Pointer used to read register operation could not be avoid */
-    uint32 u32Temp = s_apCsc0Base[0]->AONCLKSR;
-    /* PRQA S 0306 -- */
+MCU_TEXT_SECTION void CSC0_SetAonClkSrc(const CSC0_AONCLKSRType *pAonclkSrcType) {
+  /* PRQA S 0306 ++ #Misra-C:2012 Rule-11.4 A conversion should not be performed between a pointer
+   * to object and an integer type Reason: Pointer used to read register operation could not be avoid */
+  uint32 u32Temp = s_apCsc0Base[0]->AONCLKSR;
+  /* PRQA S 0306 -- */
 
-    u32Temp &= ~(uint32)(CSC0_AONCLKSR_AONCLKSEL_MASK | CSC0_AONCLKSR_AON32KCLKSEL_MASK |
-                         CSC0_AONCLKSR_RTCCLKSEL_MASK);
-    u32Temp |= (uint32)(CSC0_AONCLKSR_AONCLKSEL(pAonclkSrcType->eAonSel) |
-                        CSC0_AONCLKSR_AON32KCLKSEL(pAonclkSrcType->eAon32KSel) |
-                        CSC0_AONCLKSR_RTCCLKSEL(pAonclkSrcType->eRtcSel));
+  u32Temp &= ~(uint32)(CSC0_AONCLKSR_AONCLKSEL_MASK | CSC0_AONCLKSR_AON32KCLKSEL_MASK | CSC0_AONCLKSR_RTCCLKSEL_MASK);
+  u32Temp |= (uint32)(CSC0_AONCLKSR_AONCLKSEL(pAonclkSrcType->eAonSel) | CSC0_AONCLKSR_AON32KCLKSEL(pAonclkSrcType->eAon32KSel) | CSC0_AONCLKSR_RTCCLKSEL(pAonclkSrcType->eRtcSel));
 
-    u32Temp &= ~(uint32)CSC0_AONCLKSR_AON1KCLKEN_MASK;
-    if (pAonclkSrcType->eAonSel == CSC0_AON_SIRC32_1K_CLK)
-    {
-        u32Temp |= (uint32)CSC0_AONCLKSR_AON1KCLKEN_MASK;
-    }
+  u32Temp &= ~(uint32)CSC0_AONCLKSR_AON1KCLKEN_MASK;
+  if (pAonclkSrcType->eAonSel == CSC0_AON_SIRC32_1K_CLK) {
+    u32Temp |= (uint32)CSC0_AONCLKSR_AON1KCLKEN_MASK;
+  }
 
-    u32Temp &= ~(uint32)CSC0_AONCLKSR_SIRCDIV32KEN_MASK;
-    if ((pAonclkSrcType->eAonSel == CSC0_AON_SIRCDIV_32K_CLK) ||
-        (pAonclkSrcType->eAon32KSel == CSC0_AON32K_SIRCDIV_32K_CLK) ||
-        (pAonclkSrcType->eRtcSel == CSC0_RTC_SIRCDIV_32K_CLK))
-    {
-        u32Temp |= (uint32)CSC0_AONCLKSR_SIRCDIV32KEN_MASK;
-    }
-    CSC0_HWA_SetAonClkReg(s_apCsc0Base[0], u32Temp);
+  u32Temp &= ~(uint32)CSC0_AONCLKSR_SIRCDIV32KEN_MASK;
+  if ((pAonclkSrcType->eAonSel == CSC0_AON_SIRCDIV_32K_CLK) || (pAonclkSrcType->eAon32KSel == CSC0_AON32K_SIRCDIV_32K_CLK) || (pAonclkSrcType->eRtcSel == CSC0_RTC_SIRCDIV_32K_CLK)) {
+    u32Temp |= (uint32)CSC0_AONCLKSR_SIRCDIV32KEN_MASK;
+  }
+  CSC0_HWA_SetAonClkReg(s_apCsc0Base[0], u32Temp);
 }
 
 /**
@@ -295,9 +282,8 @@ MCU_TEXT_SECTION boolean CSC0_GetCsc0ClockStatus(CSC0_ClkSrcType eCsc0ClockName)
  * @note Enable HClock to keep clock of ram in TCM active, prevent DMA access to TCM memory form
  * some error when low power request
  */
-MCU_TEXT_SECTION void CSC0_EnableHClock(void)
-{
-    CSC0_HWA_EnableHClock(s_apCsc0Base[0]);
+MCU_TEXT_SECTION void CSC0_EnableHClock(void) {
+  CSC0_HWA_EnableHClock(s_apCsc0Base[0]);
 }
 
 #if (MCU_CFG_CSC0_WAKEUP_PAD_SUPPORT == STD_ON)
@@ -306,24 +292,18 @@ MCU_TEXT_SECTION void CSC0_EnableHClock(void)
  *
  * @param CSC0_LPWakeUpPadType the low power wakeup PAD source and polarity configuration
  */
-MCU_TEXT_SECTION void CSC0_SetLPWakeUpPad(const CSC0_LPWakeUpPadType *pLPWakeUpPad)
-{
-    uint8 u8Index;
+MCU_TEXT_SECTION void CSC0_SetLPWakeUpPad(const CSC0_LPWakeUpPadType *pLPWakeUpPad) {
+  uint8 u8Index;
 
-    for (u8Index = 0U; u8Index < LP_WAKEUP_PAD_NUM; u8Index++)
-    {
-        CSC0_HWA_SetLPWakeUpPadSrc(s_apCsc0Base[0],
-                                   pLPWakeUpPad[u8Index].u8LPWakeUpPadNum,
-                                   (uint8)(pLPWakeUpPad[u8Index].eLpWakeUpPadSel));
-        CSC0_HWA_SetLPWakeUpPadPol(s_apCsc0Base[0],
-                                   pLPWakeUpPad[u8Index].u8LPWakeUpPadNum,
-                                   (uint8)(pLPWakeUpPad[u8Index].eLpWakeUpPadPolSel));
-    }
+  for (u8Index = 0U; u8Index < LP_WAKEUP_PAD_NUM; u8Index++) {
+    CSC0_HWA_SetLPWakeUpPadSrc(s_apCsc0Base[0], pLPWakeUpPad[u8Index].u8LPWakeUpPadNum, (uint8)(pLPWakeUpPad[u8Index].eLpWakeUpPadSel));
+    CSC0_HWA_SetLPWakeUpPadPol(s_apCsc0Base[0], pLPWakeUpPad[u8Index].u8LPWakeUpPadNum, (uint8)(pLPWakeUpPad[u8Index].eLpWakeUpPadPolSel));
+  }
 }
-#endif /*(MCU_CFG_CSC0_WAKEUP_PAD_SUPPORT == STD_ON)  */
+  #endif /*(MCU_CFG_CSC0_WAKEUP_PAD_SUPPORT == STD_ON)  */
 
-#define MCU_STOP_SEC_CODE
-#include "Mcu_MemMap.h"
+  #define MCU_STOP_SEC_CODE
+  #include "Mcu_MemMap.h"
 
 #endif /* (MCU_CFG_SMC_INIT_API_SUPPORT == STD_OFF) */
 

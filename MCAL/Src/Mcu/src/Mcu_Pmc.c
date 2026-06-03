@@ -96,22 +96,18 @@ MCU_DATA_SECTION PMC_ISRCallbackType PMC_ErrorNotify = NULL_PTR;
  *
  * @param pInterruptCfg Initialization structure of PMC
  */
-MCU_TEXT_SECTION void Pmc_Init(const PMC_InterruptType *const pInterruptCfg)
-{
-    uint32 u32RegVal;
+MCU_TEXT_SECTION void Pmc_Init(const PMC_InterruptType *const pInterruptCfg) {
+  uint32 u32RegVal;
 
-    /* Clear LVCSR all flag and status */
-    PMC_HWA_SetLVCSRRegister(s_apPmcBase[0], PMC_LVCSR_ALLFLAG_MASK);
+  /* Clear LVCSR all flag and status */
+  PMC_HWA_SetLVCSRRegister(s_apPmcBase[0], PMC_LVCSR_ALLFLAG_MASK);
 
-    /* Get CONFIG register value */
-    u32RegVal = PMC_HWA_GetPmcConfiguration(s_apPmcBase[0]);
+  /* Get CONFIG register value */
+  u32RegVal = PMC_HWA_GetPmcConfiguration(s_apPmcBase[0]);
 
-    u32RegVal &= ~(uint32)(PMC_CONFIG_RPM_VDD2P5_EN_MASK | PMC_CONFIG_LVD_IE_MASK |
-                           PMC_CONFIG_HVD_IE_MASK);
-    u32RegVal |= (uint32)(PMC_CONFIG_RPM_VDD2P5_EN(pInterruptCfg->u8PmcRpmV25En) |
-                          PMC_CONFIG_LVD_IE(pInterruptCfg->u8PmcLvdIntEn) |
-                          PMC_CONFIG_HVD_IE(pInterruptCfg->u8PmcHvdIntEn));
-    PMC_HWA_SetPmcConfiguration(s_apPmcBase[0], u32RegVal);
+  u32RegVal &= ~(uint32)(PMC_CONFIG_RPM_VDD2P5_EN_MASK | PMC_CONFIG_LVD_IE_MASK | PMC_CONFIG_HVD_IE_MASK);
+  u32RegVal |= (uint32)(PMC_CONFIG_RPM_VDD2P5_EN(pInterruptCfg->u8PmcRpmV25En) | PMC_CONFIG_LVD_IE(pInterruptCfg->u8PmcLvdIntEn) | PMC_CONFIG_HVD_IE(pInterruptCfg->u8PmcHvdIntEn));
+  PMC_HWA_SetPmcConfiguration(s_apPmcBase[0], u32RegVal);
 }
 
 /**

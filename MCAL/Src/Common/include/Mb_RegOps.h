@@ -351,9 +351,8 @@ LOCAL_INLINE void MB_HWA_SetDone(uint32 u32Channel, uint32 u32DoneMask)
  * @param u32Channel the index of the channel
  * @return Channel Lock Acquisition
  */
-LOCAL_INLINE uint32 MB_HWA_LockChannel(uint32 u32Channel)
-{
-    return MB->CHANNEL[u32Channel].MB_CCn_SEMA & MB_MB_CCn_SEMA_LOCK_MASK;
+LOCAL_INLINE uint32 MB_HWA_LockChannel(uint32 u32Channel) {
+  return MB->CHANNEL[u32Channel].MB_CCn_SEMA & MB_MB_CCn_SEMA_LOCK_MASK;
 }
 
 /**

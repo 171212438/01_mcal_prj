@@ -182,7 +182,7 @@ PORT_TEXT_SECTION LOCAL_INLINE void Port_ReportDetError(uint8 u8ServiceId, uint8
 /**
 * @brief          Get the spin lock of the Port
 *
-* @param[in]      s_u32GptSpinLock   The spin lock flag
+* @param[in]      s_u32PortSpinLock   The spin lock flag
 * @param[in]      u8ServiceID        The service id of the caller function
 *
 * @return         Std_ReturnType
@@ -190,30 +190,27 @@ PORT_TEXT_SECTION LOCAL_INLINE void Port_ReportDetError(uint8 u8ServiceId, uint8
 * @retval         E_NOT_OK      Get spin lock failed.
 *
 */
-PORT_TEXT_SECTION LOCAL_INLINE Std_ReturnType Port_GetSpinLock(uint8 u8ServiceID)
-{
-    Std_ReturnType eSucc = E_OK;
-    /* PRQA S 2905 ++
-                Constant: Positive integer value truncated by cast to a smaller unsigned type.
-                REASON: The actual timeout period may vary depending on the MCU frequency.
-        */
-    uint32 u32Timeout = PORT_SPIN_LOCK_TIMEOUT;
-    /* PRQA S 2905 -- */
-    /* PRQA S 3415 ++  Constant: Right hand operand of '&&' or '||' is an expression with persistent side effects.
-     * REASON: The left hand aim to prevent entry into a deadlock. */
-    while ((0U < u32Timeout) && (E_OK != SpinLock_Acquire(&s_u32PortSpinLock)))
-    {
-        u32Timeout--;
-    }
-    /* PRQA S 3415 -- */
-    if (0U == u32Timeout)
-    {
-        eSucc = E_NOT_OK;
-        #if (STD_ON == PORT_DEV_ERROR_DETECT)
-        (void)Port_ReportDetError(u8ServiceID, PORT_E_GET_SPIN_LOCK_FAILED);
-        #endif /* PORT_DEV_ERROR_DETECT */
-    }
-    return eSucc;
+PORT_TEXT_SECTION LOCAL_INLINE Std_ReturnType Port_GetSpinLock(uint8 u8ServiceID) {
+  Std_ReturnType eSucc = E_OK;
+  /* PRQA S 2905 ++
+     Constant: Positive integer value truncated by cast to a smaller unsigned type.
+     REASON: The actual timeout period may vary depending on the MCU frequency.
+  */
+  uint32 u32Timeout = PORT_SPIN_LOCK_TIMEOUT;
+  /* PRQA S 2905 -- */
+  /* PRQA S 3415 ++  Constant: Right hand operand of '&&' or '||' is an expression with persistent side effects.
+   * REASON: The left hand aim to prevent entry into a deadlock. */
+  while ((0U < u32Timeout) && (E_OK != SpinLock_Acquire(&s_u32PortSpinLock))) {
+    u32Timeout--;
+  }
+  /* PRQA S 3415 -- */
+  if (0U == u32Timeout) {
+    eSucc = E_NOT_OK;
+  #if (STD_ON == PORT_DEV_ERROR_DETECT)
+    (void)Port_ReportDetError(u8ServiceID, PORT_E_GET_SPIN_LOCK_FAILED);
+  #endif /* PORT_DEV_ERROR_DETECT */
+  }
+  return eSucc;
 }
 
 /**
@@ -222,9 +219,8 @@ PORT_TEXT_SECTION LOCAL_INLINE Std_ReturnType Port_GetSpinLock(uint8 u8ServiceID
 * @return         void
 *
 */
-PORT_TEXT_SECTION LOCAL_INLINE void Port_ReleaseSpinLock(void)
-{
-    SpinLock_Release(&s_u32PortSpinLock);
+PORT_TEXT_SECTION LOCAL_INLINE void Port_ReleaseSpinLock(void) {
+  SpinLock_Release(&s_u32PortSpinLock);
 }
 
 /* PRQA S 3219 -- */
@@ -245,91 +241,87 @@ PORT_TEXT_SECTION LOCAL_INLINE void Port_ReleaseSpinLock(void)
 *
 * @api
 */
-PORT_TEXT_SECTION void Port_Init(const Port_ConfigType *ConfigPointer)
-{
+PORT_TEXT_SECTION void Port_Init(const Port_ConfigType *ConfigPointer) {
 #if (STD_ON == PORT_DEV_ERROR_DETECT)
-#if (STD_OFF == PORT_PRECOMPILE_SUPPORT)
-    if (NULL_PTR == ConfigPointer)
-#else /*(STD_ON == PORT_PRECOMPILE_SUPPORT) */
-    if (NULL_PTR != ConfigPointer)
-#endif /* (STD_ON == PORT_PRECOMPILE_SUPPORT) */
-    {
-        (void)Port_ReportDetError((uint8)PORT_INIT_ID, (uint8)PORT_E_INIT_FAILED);
-    }
-    else
+  #if (STD_OFF == PORT_PRECOMPILE_SUPPORT)
+  if (NULL_PTR == ConfigPointer)
+  #else  /*(STD_ON == PORT_PRECOMPILE_SUPPORT) */
+  if (NULL_PTR != ConfigPointer)
+  #endif /* (STD_ON == PORT_PRECOMPILE_SUPPORT) */
+  {
+    (void)Port_ReportDetError((uint8)PORT_INIT_ID, (uint8)PORT_E_INIT_FAILED);
+  } else
 #endif /* (STD_ON == PORT_DEV_ERROR_DETECT) */
-    {
-        /*  Save configuration pointer in global variable */
+  {
+    /* Save configuration pointer in global variable */
 #if (STD_ON == PORT_PRECOMPILE_SUPPORT)
-        Port_ConfigPorts = &Port_Config;
+    Port_ConfigPorts = &Port_Config;
 #else
-        Port_ConfigPorts = ConfigPointer;
+    Port_ConfigPorts = ConfigPointer;
 #endif
 
 #if (STD_ON == PORT_SUPPORT_MULTICORE)
 
-        /* Enter critical region */
-        SchM_Enter_Port_PORT_EXCLUSIVE_AREA_06();
+    /* Enter critical region */
+    SchM_Enter_Port_PORT_EXCLUSIVE_AREA_06();
 
-        if (E_OK == Port_GetSpinLock(PORT_INIT_ID))
-        {
+    if (E_OK == Port_GetSpinLock(PORT_INIT_ID)) {
 #endif
 #if (0UL != MAX_CONFIGURED_DIGITAL_FILTER_PORTS_U8)
-            uint16 u16PinIndex;
-            uint8 u8FPort;
-            uint8 eClkSrc;
-            uint32 u32FilterWidth;
-            uint32 u32FilterPinMask;
-            /* Initialize all configured digital filter ports. Use u16PinIndex variable as counter, even if we loop on a uint8 variable */
-            for (u16PinIndex = (uint16)0U; u16PinIndex < (uint16)MAX_CONFIGURED_DIGITAL_FILTER_PORTS_U8; u16PinIndex++)
-            {
-                u8FPort = Port_ConfigPorts->pConfigDigitalFilterPorts[u16PinIndex].u8FPort;
-                PORT_Type *pPort = Port_PortInstanceTable[u8FPort];
+      uint16 u16PinIndex;
+      uint8 u8FPort;
+      uint8 eClkSrc;
+      uint32 u32FilterWidth;
+      uint32 u32FilterPinMask;
+      /* Initialize all configured digital filter ports. Use u16PinIndex variable as counter, even if we loop on a uint8 variable */
+      for (u16PinIndex = (uint16)0U; u16PinIndex < (uint16)MAX_CONFIGURED_DIGITAL_FILTER_PORTS_U8; u16PinIndex++) {
+        u8FPort = Port_ConfigPorts->pConfigDigitalFilterPorts[u16PinIndex].u8FPort;
+        PORT_Type *pPort = Port_PortInstanceTable[u8FPort];
 
-                /* Enter critical region */
-                SchM_Enter_Port_PORT_EXCLUSIVE_AREA_05();
+        /* Enter critical region */
+        SchM_Enter_Port_PORT_EXCLUSIVE_AREA_05();
 
-                /* Set digital filter clock for the current port */
-                eClkSrc = Port_ConfigPorts->pConfigDigitalFilterPorts[u16PinIndex].u8FClock;
-                PORT_HWA_SetDigitalFilterClkSrc(pPort, eClkSrc);
-                /* Set digital filter width for the current port */
-                u32FilterWidth = Port_ConfigPorts->pConfigDigitalFilterPorts[u16PinIndex].u8FWidth;
-                PORT_HWA_ConfigDigitalFilterWidth(pPort, u32FilterWidth);
-                /* Enable digital filter for the pins selected by the user for the current port */
-                u32FilterPinMask = Port_ConfigPorts->pConfigDigitalFilterPorts[u16PinIndex].u32FPinMask;
-                PORT_HWA_SetDigitalFilterEnable(pPort, u32FilterPinMask);
-
-                /* Exit critical region */
-                SchM_Exit_Port_PORT_EXCLUSIVE_AREA_05();
-            }
-#endif
-
-            /* Initialize All Port Pins */
-            Port_LL_Init_Port(Port_A, Port_ConfigPorts->kConfigPortPins.pConfigPortAPins, MAX_CONFIGURED_PORTA_U8);
-            Port_LL_Init_Port(Port_B, Port_ConfigPorts->kConfigPortPins.pConfigPortBPins, MAX_CONFIGURED_PORTB_U8);
-            Port_LL_Init_Port(Port_C, Port_ConfigPorts->kConfigPortPins.pConfigPortCPins, MAX_CONFIGURED_PORTC_U8);
-            Port_LL_Init_Port(Port_D, Port_ConfigPorts->kConfigPortPins.pConfigPortDPins, MAX_CONFIGURED_PORTD_U8);
-            Port_LL_Init_Port(Port_E, Port_ConfigPorts->kConfigPortPins.pConfigPortEPins, MAX_CONFIGURED_PORTE_U8);
-#if(PORT_MAX_NUMBER > 5u)
-            Port_LL_Init_Port(Port_F, Port_ConfigPorts->kConfigPortPins.pConfigPortFPins, MAX_CONFIGURED_PORTF_U8);
-#endif
-#if(PORT_MAX_NUMBER > 6u)
-            Port_LL_Init_Port(Port_G, Port_ConfigPorts->kConfigPortPins.pConfigPortGPins, MAX_CONFIGURED_PORTG_U8);
-#endif
-#if(PORT_MAX_NUMBER > 7u)
-            Port_LL_Init_Port(Port_H, Port_ConfigPorts->kConfigPortPins.pConfigPortHPins, MAX_CONFIGURED_PORTH_U8);
-#endif
-#if(PORT_MAX_NUMBER > 8u)
-            Port_LL_Init_Port(Port_I, Port_ConfigPorts->kConfigPortPins.pConfigPortIPins, MAX_CONFIGURED_PORTI_U8);
-#endif
-#if (STD_ON == PORT_SUPPORT_MULTICORE)
-            Port_ReleaseSpinLock();
-        }
+        /* Set digital filter clock for the current port */
+        eClkSrc = Port_ConfigPorts->pConfigDigitalFilterPorts[u16PinIndex].u8FClock;
+        PORT_HWA_SetDigitalFilterClkSrc(pPort, eClkSrc);
+        /* Set digital filter width for the current port */
+        u32FilterWidth = Port_ConfigPorts->pConfigDigitalFilterPorts[u16PinIndex].u8FWidth;
+        PORT_HWA_ConfigDigitalFilterWidth(pPort, u32FilterWidth);
+        /* Enable digital filter for the pins selected by the user for the current port */
+        u32FilterPinMask = Port_ConfigPorts->pConfigDigitalFilterPorts[u16PinIndex].u32FPinMask;
+        PORT_HWA_SetDigitalFilterEnable(pPort, u32FilterPinMask);
 
         /* Exit critical region */
-        SchM_Exit_Port_PORT_EXCLUSIVE_AREA_06();
+        SchM_Exit_Port_PORT_EXCLUSIVE_AREA_05();
+      }
 #endif
+
+      /* Initialize All Port Pins */
+      Port_LL_Init_Port(Port_A, Port_ConfigPorts->kConfigPortPins.pConfigPortAPins, MAX_CONFIGURED_PORTA_U8);
+      Port_LL_Init_Port(Port_B, Port_ConfigPorts->kConfigPortPins.pConfigPortBPins, MAX_CONFIGURED_PORTB_U8);
+      Port_LL_Init_Port(Port_C, Port_ConfigPorts->kConfigPortPins.pConfigPortCPins, MAX_CONFIGURED_PORTC_U8);
+      Port_LL_Init_Port(Port_D, Port_ConfigPorts->kConfigPortPins.pConfigPortDPins, MAX_CONFIGURED_PORTD_U8);
+      Port_LL_Init_Port(Port_E, Port_ConfigPorts->kConfigPortPins.pConfigPortEPins, MAX_CONFIGURED_PORTE_U8);
+#if (PORT_MAX_NUMBER > 5u)
+      Port_LL_Init_Port(Port_F, Port_ConfigPorts->kConfigPortPins.pConfigPortFPins, MAX_CONFIGURED_PORTF_U8);
+#endif
+#if (PORT_MAX_NUMBER > 6u)
+      Port_LL_Init_Port(Port_G, Port_ConfigPorts->kConfigPortPins.pConfigPortGPins, MAX_CONFIGURED_PORTG_U8);
+#endif
+#if (PORT_MAX_NUMBER > 7u)
+      Port_LL_Init_Port(Port_H, Port_ConfigPorts->kConfigPortPins.pConfigPortHPins, MAX_CONFIGURED_PORTH_U8);
+#endif
+#if (PORT_MAX_NUMBER > 8u)
+      Port_LL_Init_Port(Port_I, Port_ConfigPorts->kConfigPortPins.pConfigPortIPins, MAX_CONFIGURED_PORTI_U8);
+#endif
+#if (STD_ON == PORT_SUPPORT_MULTICORE)
+      Port_ReleaseSpinLock();
     }
+
+    /* Exit critical region */
+    SchM_Exit_Port_PORT_EXCLUSIVE_AREA_06();
+#endif
+  }
 }
 
 #if (STD_ON == PORT_SET_PIN_DIRECTION_API)
@@ -544,35 +536,35 @@ PORT_TEXT_SECTION void Port_SetPinMode(Port_PinType PinId, Port_PinModeType PinM
 *
 * @api
 */
-PORT_TEXT_SECTION void Port_RefreshPortDirection(void)
-{
+PORT_TEXT_SECTION void Port_RefreshPortDirection(void) {
+  /* Iterate through the pins in the current configuration that have a fixed direction and MUX=GPIO, and 
+   * restore the GPIO direction to the ePddr specified in Port_Config; if the pin is in high-Z mode, 
+   * clear the MUX bit in PCR to set it back to MUX0. */
 #if (STD_ON == PORT_DEV_ERROR_DETECT)
-    /* Check if Port module is initialized */
-    if (NULL_PTR == Port_ConfigPorts)
-    {
-        (void)Port_ReportDetError((uint8)PORT_REFRESHPINDIRECTION_ID, (uint8)PORT_E_UNINIT);
-    }
-    else
+  /* Check if Port module is initialized */
+  if (NULL_PTR == Port_ConfigPorts) {
+    (void)Port_ReportDetError((uint8)PORT_REFRESHPINDIRECTION_ID, (uint8)PORT_E_UNINIT);
+  } else
 #endif /* (STD_ON == PORT_DEV_ERROR_DETECT) */
-    {
-        Port_LL_RefreshPortDirection(Port_A, Port_ConfigPorts->kConfigPortPins.pConfigPortAPins, MAX_CONFIGURED_PORTA_U8);
-        Port_LL_RefreshPortDirection(Port_B, Port_ConfigPorts->kConfigPortPins.pConfigPortBPins, MAX_CONFIGURED_PORTB_U8);
-        Port_LL_RefreshPortDirection(Port_C, Port_ConfigPorts->kConfigPortPins.pConfigPortCPins, MAX_CONFIGURED_PORTC_U8);
-        Port_LL_RefreshPortDirection(Port_D, Port_ConfigPorts->kConfigPortPins.pConfigPortDPins, MAX_CONFIGURED_PORTD_U8);
-        Port_LL_RefreshPortDirection(Port_E, Port_ConfigPorts->kConfigPortPins.pConfigPortEPins, MAX_CONFIGURED_PORTE_U8);
-#if(PORT_MAX_NUMBER > 5u)
-        Port_LL_RefreshPortDirection(Port_F, Port_ConfigPorts->kConfigPortPins.pConfigPortFPins, MAX_CONFIGURED_PORTF_U8);
+  {
+    Port_LL_RefreshPortDirection(Port_A, Port_ConfigPorts->kConfigPortPins.pConfigPortAPins, MAX_CONFIGURED_PORTA_U8);
+    Port_LL_RefreshPortDirection(Port_B, Port_ConfigPorts->kConfigPortPins.pConfigPortBPins, MAX_CONFIGURED_PORTB_U8);
+    Port_LL_RefreshPortDirection(Port_C, Port_ConfigPorts->kConfigPortPins.pConfigPortCPins, MAX_CONFIGURED_PORTC_U8);
+    Port_LL_RefreshPortDirection(Port_D, Port_ConfigPorts->kConfigPortPins.pConfigPortDPins, MAX_CONFIGURED_PORTD_U8);
+    Port_LL_RefreshPortDirection(Port_E, Port_ConfigPorts->kConfigPortPins.pConfigPortEPins, MAX_CONFIGURED_PORTE_U8);
+#if (PORT_MAX_NUMBER > 5u)
+    Port_LL_RefreshPortDirection(Port_F, Port_ConfigPorts->kConfigPortPins.pConfigPortFPins, MAX_CONFIGURED_PORTF_U8);
 #endif
-#if(PORT_MAX_NUMBER > 6u)
-        Port_LL_RefreshPortDirection(Port_G, Port_ConfigPorts->kConfigPortPins.pConfigPortGPins, MAX_CONFIGURED_PORTG_U8);
+#if (PORT_MAX_NUMBER > 6u)
+    Port_LL_RefreshPortDirection(Port_G, Port_ConfigPorts->kConfigPortPins.pConfigPortGPins, MAX_CONFIGURED_PORTG_U8);
 #endif
-#if(PORT_MAX_NUMBER > 7u)
-        Port_LL_RefreshPortDirection(Port_H, Port_ConfigPorts->kConfigPortPins.pConfigPortHPins, MAX_CONFIGURED_PORTH_U8);
+#if (PORT_MAX_NUMBER > 7u)
+    Port_LL_RefreshPortDirection(Port_H, Port_ConfigPorts->kConfigPortPins.pConfigPortHPins, MAX_CONFIGURED_PORTH_U8);
 #endif
-#if(PORT_MAX_NUMBER > 8u)
-        Port_LL_RefreshPortDirection(Port_I, Port_ConfigPorts->kConfigPortPins.pConfigPortIPins, MAX_CONFIGURED_PORTI_U8);
+#if (PORT_MAX_NUMBER > 8u)
+    Port_LL_RefreshPortDirection(Port_I, Port_ConfigPorts->kConfigPortPins.pConfigPortIPins, MAX_CONFIGURED_PORTI_U8);
 #endif
-    }
+  }
 }
 
 #if  (STD_ON == PORT_VERSION_INFO_API)
@@ -586,24 +578,20 @@ PORT_TEXT_SECTION void Port_RefreshPortDirection(void)
 * @implements Port_GetVersionInfo_Activity
 *
 */
-PORT_TEXT_SECTION void Port_GetVersionInfo(Std_VersionInfoType *VersionInfoPointer)
-{
-#if (STD_ON == PORT_DEV_ERROR_DETECT)
-    if (NULL_PTR != VersionInfoPointer)
-    {
-#endif /* (STD_ON == PORT_DEV_ERROR_DETECT) */
-        (VersionInfoPointer)->sw_major_version = (uint8)PORT_SW_MAJOR_VERSION;
-        (VersionInfoPointer)->sw_minor_version = (uint8)PORT_SW_MINOR_VERSION;
-        (VersionInfoPointer)->sw_patch_version = (uint8)PORT_SW_PATCH_VERSION;
-        (VersionInfoPointer)->moduleID         = (uint16)PORT_MODULE_ID;
-        (VersionInfoPointer)->vendorID         = (uint16)PORT_VENDOR_ID;
-#if (STD_ON == PORT_DEV_ERROR_DETECT)
-    }
-    else
-    {
-        (void)Port_ReportDetError((uint8)PORT_GETVERSIONINFO_ID, (uint8)PORT_E_PARAM_POINTER);
-    }
-#endif /* (STD_ON == PORT_DEV_ERROR_DETECT) */
+PORT_TEXT_SECTION void Port_GetVersionInfo(Std_VersionInfoType *VersionInfoPointer) {
+  #if (STD_ON == PORT_DEV_ERROR_DETECT)
+  if (NULL_PTR != VersionInfoPointer) {
+  #endif /* (STD_ON == PORT_DEV_ERROR_DETECT) */
+    (VersionInfoPointer)->sw_major_version = (uint8)PORT_SW_MAJOR_VERSION;
+    (VersionInfoPointer)->sw_minor_version = (uint8)PORT_SW_MINOR_VERSION;
+    (VersionInfoPointer)->sw_patch_version = (uint8)PORT_SW_PATCH_VERSION;
+    (VersionInfoPointer)->moduleID = (uint16)PORT_MODULE_ID;
+    (VersionInfoPointer)->vendorID = (uint16)PORT_VENDOR_ID;
+  #if (STD_ON == PORT_DEV_ERROR_DETECT)
+  } else {
+    (void)Port_ReportDetError((uint8)PORT_GETVERSIONINFO_ID, (uint8)PORT_E_PARAM_POINTER);
+  }
+  #endif /* (STD_ON == PORT_DEV_ERROR_DETECT) */
 }
 #endif /* (STD_ON == PORT_VERSION_INFO_API) */
 /* PRQA S 1503 -- */

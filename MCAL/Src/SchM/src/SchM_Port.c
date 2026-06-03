@@ -126,15 +126,14 @@ LOCAL_INLINE uint32 Port_schm_read_msr(void);
 * @post None
 *
 */
-LOCAL_INLINE uint32 Port_schm_read_msr(void)
-{
-    register uint32 reg_tmp;
+LOCAL_INLINE uint32 Port_schm_read_msr(void) {
+  register uint32 reg_tmp;
 #ifdef MCAL_ENABLE_USER_MODE_SUPPORT
-    ASM_KEYWORD volatile(" mrs %0, basepri " : "=r"(reg_tmp));
+  ASM_KEYWORD volatile(" mrs %0, basepri " : "=r"(reg_tmp));
 #else
-    ASM_KEYWORD volatile(" mrs %0, primask " : "=r"(reg_tmp));
+  ASM_KEYWORD volatile(" mrs %0, primask " : "=r"(reg_tmp));
 #endif
-    return (uint32)reg_tmp;
+  return (uint32)reg_tmp;
 }
 
 /*==================================================================================================
@@ -151,35 +150,33 @@ LOCAL_INLINE uint32 Port_schm_read_msr(void)
 * @post None
 *
 */
-SCHM_TEXT_SECTION void SchM_Enter_Port_PORT_EXCLUSIVE_AREA(void)
-{
-    uint32 CoreId;
+SCHM_TEXT_SECTION void SchM_Enter_Port_PORT_EXCLUSIVE_AREA(void) {
+  uint32 CoreId;
 #ifdef MCAL_ENABLE_USER_MODE_SUPPORT
-    uint32 msr = Mcal_Trusted_Call_Return(Port_schm_read_msr);
+  uint32 msr = Mcal_Trusted_Call_Return(Port_schm_read_msr);
 #else
-    uint32 msr = Port_schm_read_msr();  /*read MSR (to store interrupts state) */
+  uint32 msr = Port_schm_read_msr();  /* read MSR (to store interrupts state) */
 #endif /* MCAL_ENABLE_USER_MODE_SUPPORT */
-    if (ISR_ON(msr))
-    {
-        SuspendAllInterrupts();
+  if (ISR_ON(msr)) {  /* If interrupts are enabled */
+    SuspendAllInterrupts();
 #ifdef __CC_ARM
-        /* Compiler fix - forces the CSPID instruction to be generated with -02, -Ospace are selected */
-        ASM_KEYWORD(" nop ");
+    /* Compiler fix - forces the CSPID instruction to be generated with -02, -Ospace are selected */
+    ASM_KEYWORD(" nop ");
 #endif
-    }
-    CoreId = Cpm_HWA_GetCoreId();
-    if (0UL == reentry_guard_PORT_EXCLUSIVE_AREA[CoreId])
-    {
-        msr_PORT_EXCLUSIVE_AREA[CoreId] = msr;
-    }
-    /* PRQA S 3387 ++ #Misra-C:2012 Rule-13.3 A full expression containing an increment (++)
-     * or decrement (--) operator should have no other potential side effects other than
-     * that caused by the increment or decrement operator
-     * REASON: No side effects here.
-     */
-    reentry_guard_PORT_EXCLUSIVE_AREA[CoreId]++;
-    /* PRQA S 3387 -- */
+  }
+  CoreId = Cpm_HWA_GetCoreId();
+  if (0UL == reentry_guard_PORT_EXCLUSIVE_AREA[CoreId]) {
+    msr_PORT_EXCLUSIVE_AREA[CoreId] = msr;
+  }
+  /* PRQA S 3387 ++ #Misra-C:2012 Rule-13.3 A full expression containing an increment (++)
+   * or decrement (--) operator should have no other potential side effects other than
+   * that caused by the increment or decrement operator
+   * REASON: No side effects here.
+   */
+  reentry_guard_PORT_EXCLUSIVE_AREA[CoreId]++;
+  /* PRQA S 3387 -- */
 }
+
 /**
 * @brief   This function is called to allow PORT to exit the specific critical region.
 * @details This is a local function stub only. It will resume interrupts if no other
@@ -192,24 +189,23 @@ SCHM_TEXT_SECTION void SchM_Enter_Port_PORT_EXCLUSIVE_AREA(void)
 * @post None
 *
 */
-SCHM_TEXT_SECTION void SchM_Exit_Port_PORT_EXCLUSIVE_AREA(void)
-{
-    uint32 CoreId = Cpm_HWA_GetCoreId();
-    /* PRQA S 3387 ++ #Misra-C:2012 Rule-13.3 A full expression containing an increment (++)
-     * or decrement (--) operator should have no other potential side effects other than
-     * that caused by the increment or decrement operator
-     * REASON: No side effects here.
-     */
-    reentry_guard_PORT_EXCLUSIVE_AREA[CoreId]--;
-    /* PRQA S 3387 -- */
-    if ((ISR_ON(msr_PORT_EXCLUSIVE_AREA[CoreId])) && (0UL == reentry_guard_PORT_EXCLUSIVE_AREA[CoreId]))       /* If interrupts were enabled */
-    {
-        ResumeAllInterrupts();
+SCHM_TEXT_SECTION void SchM_Exit_Port_PORT_EXCLUSIVE_AREA(void) {
+  uint32 CoreId = Cpm_HWA_GetCoreId();
+  /* PRQA S 3387 ++ #Misra-C:2012 Rule-13.3 A full expression containing an increment (++)
+   * or decrement (--) operator should have no other potential side effects other than
+   * that caused by the increment or decrement operator
+   * REASON: No side effects here.
+   */
+  reentry_guard_PORT_EXCLUSIVE_AREA[CoreId]--;
+  /* PRQA S 3387 -- */
+  if ((ISR_ON(msr_PORT_EXCLUSIVE_AREA[CoreId])) && (0UL == reentry_guard_PORT_EXCLUSIVE_AREA[CoreId])) /* If interrupts were enabled */
+  {
+    ResumeAllInterrupts();
 #ifdef __CC_ARM
-        /* Compiler fix - forces the CSPID instruction to be generated with -02, -Ospace are selected */
-        ASM_KEYWORD(" nop ");
+    /* Compiler fix - forces the CSPID instruction to be generated with -02, -Ospace are selected */
+    ASM_KEYWORD(" nop ");
 #endif
-    }
+  }
 }
 
 #define SCHM_STOP_SEC_CODE

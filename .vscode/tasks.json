@@ -53,6 +53,31 @@
                 "FC7300F8MDT: Build"
             ],
             "problemMatcher": []
+        },
+        {
+            "label": "MCAL: Copy Selection Reference",
+            "type": "process",
+            "command": "powershell.exe",
+            "args": [
+                "-NoProfile",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+                "${workspaceFolder}\\.vscode\\copy-selection-ref.ps1",
+                "-RelativeFile",
+                "${relativeFile}",
+                "-LineNumber",
+                "${lineNumber}",
+                "-SelectedText",
+                "${selectedText}"
+            ],
+            "problemMatcher": [],
+            "presentation": {
+                "reveal": "silent",
+                "panel": "shared",
+                "clear": false,
+                "showReuseMessage": false
+            }
         }
     ]
 }

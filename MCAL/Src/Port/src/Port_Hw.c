@@ -203,104 +203,83 @@ PORT_TEXT_SECTION Port_PinConfigType *Port_LL_GetPinConfigPtr(Port_Number       
  * initialisation of the module.
  *
  */
-PORT_TEXT_SECTION void Port_LL_Init_Port(Port_Number               ePort,
-                                         const Port_PinConfigType *pConfigPorts,
-                                         uint8                     u8PinNum)
-{
-    uint16 u16PinIndex = 0;
+PORT_TEXT_SECTION void Port_LL_Init_Port(Port_Number ePort, const Port_PinConfigType *pConfigPorts, uint8 u8PinNum) {
+  uint16 u16PinIndex = 0;
 
-    uint32 u32LocalPcr = 0;
+  uint32 u32LocalPcr = 0;
 
-    uint8 u8LocalPdo = 0;
+  uint8 u8LocalPdo = 0;
 
-    uint8 u8LocalMux = 0;
+  uint8 u8LocalMux = 0;
 
-    Port_PinDirectionType eLocalPddr = PORT_PIN_IN;
+  Port_PinDirectionType eLocalPddr = PORT_PIN_IN;
 
-    Port_PinNumber u8Pin = 0;
+  Port_PinNumber u8Pin = 0;
 
-    GPIO_Type *pGpio = Port_GpioInstanceTable[(uint32)ePort];
-    PORT_Type *pPort = Port_PortInstanceTable[(uint32)ePort];
+  /* Find the hardware base address using ePort */
+  GPIO_Type *pGpio = Port_GpioInstanceTable[(uint32)ePort];  /* pGpio is used to write to the GPIO output/direction register */
+  PORT_Type *pPort = Port_PortInstanceTable[(uint32)ePort];  /* pPort is used to write to the PORT PCR register */
 
-    /* Initialize All Configured Port Pins */
-    for (u16PinIndex = (uint16)0U; u16PinIndex < u8PinNum; u16PinIndex++)
-    {
-        u8Pin = pConfigPorts[u16PinIndex].u8Pin;
-
-        u8LocalPdo = pConfigPorts[u16PinIndex].u8Pdo;
-
-        eLocalPddr = pConfigPorts[u16PinIndex].ePddr;
-
-        u8LocalMux = pConfigPorts[u16PinIndex].u32Pcr.uPcrRegValue.MUX;
-
-        u32LocalPcr = pConfigPorts[u16PinIndex].u32Pcr.u32PcrRegValue;
+  /* Initialize All Configured Port Pins */
+  for (u16PinIndex = (uint16)0U; u16PinIndex < u8PinNum; u16PinIndex++) {  /* MAX_CONFIGURED_PORTx_U8 */
+    /* u8Pin: pin number, u32Pcr: PCR configuration, u8Pdo: output initial value, ePddr: direction */
+    u8Pin = pConfigPorts[u16PinIndex].u8Pin;
+    u8LocalPdo = pConfigPorts[u16PinIndex].u8Pdo;
+    eLocalPddr = pConfigPorts[u16PinIndex].ePddr;
+    u8LocalMux = pConfigPorts[u16PinIndex].u32Pcr.uPcrRegValue.MUX;
+    u32LocalPcr = pConfigPorts[u16PinIndex].u32Pcr.u32PcrRegValue;
 
 #if (STD_ON == PORT_FREEZE_JTAG_PINS)
-        /* skip the configuration of Jtag and reset Pins(PTA4,PTA5,PTA10，PTC4,PTC5)
-         */
-        if (!((((ePort == Port_A) && ((u8Pin == 4U) || (u8Pin == 10U))) ||
-               ((ePort == Port_C) && ((u8Pin == 4U) || (u8Pin == 5U)))) &&
-              (7U == (uint8)pConfigPorts[u16PinIndex].u32Pcr.uPcrRegValue.MUX)))
-        {
-#endif /*PORT_FREEZE_JTAG_PINS */
+    /* skip the configuration of Jtag and reset Pins(PTA4,PTA5,PTA10，PTC4,PTC5) */
+    if (!((((ePort == Port_A) && ((u8Pin == 4U) || (u8Pin == 10U))) || ((ePort == Port_C) && ((u8Pin == 4U) || (u8Pin == 5U)))) && (7U == (uint8)pConfigPorts[u16PinIndex].u32Pcr.uPcrRegValue.MUX))) {
+#endif  /*PORT_FREEZE_JTAG_PINS */
 
-            /* Enter critical region */
-            SchM_Enter_Port_PORT_EXCLUSIVE_AREA_00();
+      /* Enter critical region */
+      SchM_Enter_Port_PORT_EXCLUSIVE_AREA_00();
 
-            if (1U == (uint8)pConfigPorts[u16PinIndex].u32Pcr.uPcrRegValue.MUX)
-            {
-                /* Check if the direction of the pin is OUTPUT. In this case the driver
-                 * needs to set the output level too */
-                if (PORT_PIN_OUT == eLocalPddr)
-                {
-                    /* Set pin to High value */
-                    if (PORT_PIN_LEVEL_HIGH_U8 == u8LocalPdo)
-                    {
-                        GPIO_HWA_SetPinOutput(pGpio, u8Pin);
-                    }
-                    /* Set pin to Low value */
-                    else if (PORT_PIN_LEVEL_LOW_U8 == u8LocalPdo)
-                    {
-                        GPIO_HWA_ClearPinOutput(pGpio, u8Pin);
-                    }
-                    else
-                    {
-                        /* No action to be done */
-                    }
-                    /* Configure the pin direction as output in the PDDR register of GPIO
-                     * IP */
-                    GPIO_HWA_SetPinDirection(pGpio, u8Pin);
-                }
-                else if (PORT_PIN_IN == eLocalPddr)
-                {
-                    /* Configure the pin direction as input in the PDDR register of GPIO
-                     * IP */
-                    GPIO_HWA_ClearPinDirection(pGpio, u8Pin);
-                }
-                else
-                {
-                    /* Check if the pin is HIGH-Z. In this case the driver needs to
-                     * configured to multiplex function 0*/
-                    u32LocalPcr &= ~(PORT_PCR_MUX_MASK);
-                }
-            }
-
-            if (0U == u8LocalMux)
-            {
-                u32LocalPcr &= 0xFFFFFF00U;
-            }
-
-            PORT_HWA_ConfigPin(pPort, u8Pin, u32LocalPcr);
-            PORT_HWA_ClearIrqFlag(pPort, u8Pin);
-            PORT_HWA_ClearPinInputDisable(pGpio, u8Pin);
-
-            /* Exit critical region */
-            SchM_Exit_Port_PORT_EXCLUSIVE_AREA_00();
-
-#if (STD_ON == PORT_FREEZE_JTAG_PINS)
+      if (1U == (uint8)pConfigPorts[u16PinIndex].u32Pcr.uPcrRegValue.MUX) {  /* The GPIO direction is processed only when UX == 1 (GPIO mode) */
+        /* Check if the direction of the pin is OUTPUT. In this case the driver
+         * needs to set the output level too */
+        if (PORT_PIN_OUT == eLocalPddr) {
+          /* Set pin to High value */
+          if (PORT_PIN_LEVEL_HIGH_U8 == u8LocalPdo) {
+            GPIO_HWA_SetPinOutput(pGpio, u8Pin);
+          }
+          /* Set pin to Low value */
+          else if (PORT_PIN_LEVEL_LOW_U8 == u8LocalPdo) {
+            GPIO_HWA_ClearPinOutput(pGpio, u8Pin);
+          } else {
+            /* No action to be done */
+          }
+          /* Configure the pin direction as output in the PDDR register of GPIO
+           * IP */
+          GPIO_HWA_SetPinDirection(pGpio, u8Pin);
+        } else if (PORT_PIN_IN == eLocalPddr) {
+          /* Configure the pin direction as input in the PDDR register of GPIO
+           * IP */
+          GPIO_HWA_ClearPinDirection(pGpio, u8Pin);
+        } else {
+          /* Check if the pin is HIGH-Z. In this case the driver needs to
+           * configured to multiplex function 0*/
+          u32LocalPcr &= ~(PORT_PCR_MUX_MASK);
         }
-#endif /*PORT_FREEZE_JTAG_PINS */
+      }
+
+      if (0U == u8LocalMux) {
+        u32LocalPcr &= 0xFFFFFF00U;
+      }
+
+      PORT_HWA_ConfigPin(pPort, u8Pin, u32LocalPcr);  /* Write to the PORT PCR register */
+      PORT_HWA_ClearIrqFlag(pPort, u8Pin);  /* Clear Interrupt Flag */
+      PORT_HWA_ClearPinInputDisable(pGpio, u8Pin);  /* Open Input */
+
+      /* Exit critical region */
+      SchM_Exit_Port_PORT_EXCLUSIVE_AREA_00();
+
+#if (STD_ON == PORT_FREEZE_JTAG_PINS)
     }
+#endif /*PORT_FREEZE_JTAG_PINS */
+  }
 }
 
 #if (STD_ON == PORT_SET_PIN_DIRECTION_API) || (STD_ON == PORT_SET_PIN_MODE_API)
@@ -482,87 +461,72 @@ PORT_TEXT_SECTION void Port_LL_SetGpioPinOutput(Port_Number               ePort,
  * @post none
  *
  */
-PORT_TEXT_SECTION void Port_LL_RefreshPortDirection(Port_Number               ePort,
-                                                    const Port_PinConfigType *pPortPinsConfigInfo,
-                                                    uint8                     u8PortPinsCount)
-{
-    /* Index of the port table */
-    uint8 u8PinIndex;
+PORT_TEXT_SECTION void Port_LL_RefreshPortDirection(Port_Number ePort, const Port_PinConfigType *pPortPinsConfigInfo, uint8 u8PortPinsCount) {
+  /* Index of the port table */
+  uint8 u8PinIndex;
 
-    Port_PinNumber u8PinNum;
+  Port_PinNumber u8PinNum;
 
-    GPIO_Type *pGpio = Port_GpioInstanceTable[(uint32)ePort];
+  GPIO_Type *pGpio = Port_GpioInstanceTable[(uint32)ePort];
 
-    PORT_Type *pPort = Port_PortInstanceTable[(uint32)ePort];
+  PORT_Type *pPort = Port_PortInstanceTable[(uint32)ePort];
 
-    /* Initialize All Configured Port Pins that aren't direction changable */
-    for (u8PinIndex = (uint8)0U; u8PinIndex < u8PortPinsCount; u8PinIndex++)
-    {
-        if ((boolean)FALSE == pPortPinsConfigInfo[u8PinIndex].tConfigPinFlag.bDirChangableFlag)
-        {
-            /* On this platform we can only determine direction for the pins initialy
-             * configured as GPIOs */
-            if (1U == (uint8)pPortPinsConfigInfo[u8PinIndex].u32Pcr.uPcrRegValue.MUX)
-            {
-                /* Point to the Port Pin MSCR register address*/
-                u8PinNum = pPortPinsConfigInfo[u8PinIndex].u8Pin;
+  /* Initialize All Configured Port Pins that aren't direction changable */
+  for (u8PinIndex = (uint8)0U; u8PinIndex < u8PortPinsCount; u8PinIndex++) {
+    if ((boolean)FALSE == pPortPinsConfigInfo[u8PinIndex].tConfigPinFlag.bDirChangableFlag) {
+      /* On this platform we can only determine direction for the pins initialy
+       * configured as GPIOs */
+      if (1U == (uint8)pPortPinsConfigInfo[u8PinIndex].u32Pcr.uPcrRegValue.MUX) {
+        /* Point to the Port Pin MSCR register address*/
+        u8PinNum = pPortPinsConfigInfo[u8PinIndex].u8Pin;
 
-                SchM_Enter_Port_PORT_EXCLUSIVE_AREA_04();
+        SchM_Enter_Port_PORT_EXCLUSIVE_AREA_04();
 
 #if (STD_ON == PORT_SUPPORT_MULTICORE)
 
-                Port_RegValueType u32UsedCoreId =
-                    (Port_RegValueType)pPortPinsConfigInfo[u8PinIndex].u32Pcr.uPcrRegValue.DWP;
+        Port_RegValueType u32UsedCoreId = (Port_RegValueType)pPortPinsConfigInfo[u8PinIndex].u32Pcr.uPcrRegValue.DWP;
 
-                /* Get the current CoreID*/
-                uint8 u8CurrentCoreID = GET_CPU_ID();
+        /* Get the current CoreID*/
+        uint8 u8CurrentCoreID = GET_CPU_ID();
 
-                uint8 u8CurrentCoreIDMask = ((uint8)1 << u8CurrentCoreID);
+        uint8 u8CurrentCoreIDMask = ((uint8)1 << u8CurrentCoreID);
 
-                if (0u == ((uint32)u8CurrentCoreIDMask & u32UsedCoreId))
-                {
-                    if (E_OK == Port_GetLock(PORT_REFRESHPINDIRECTION_ID, ePort, u8PinNum))
-                    {
+        if (0u == ((uint32)u8CurrentCoreIDMask & u32UsedCoreId)) {
+          if (E_OK == Port_GetLock(PORT_REFRESHPINDIRECTION_ID, ePort, u8PinNum)) {
 #endif
-                        /* Configures Port Pin as Output */
-                        if (PORT_PIN_OUT == pPortPinsConfigInfo[u8PinIndex].ePddr)
-                        {
-                            /* Configure the pin direction as output in the PDDR register of
-                             * GPIO IP */
-                            GPIO_HWA_SetPinDirection(pGpio, u8PinNum);
-                        }
-                        /* Configures Port Pin as Input or High-Z*/
-                        else if (PORT_PIN_IN == pPortPinsConfigInfo[u8PinIndex].ePddr)
-                        {
-                            /* Configure the pin direction as input in the PDDR register of
-                             * GPIO IP */
-                            GPIO_HWA_ClearPinDirection(pGpio, u8PinNum);
-                        }
-                        else if (PORT_PIN_HIGH_Z == pPortPinsConfigInfo[u8PinIndex].ePddr)
-                        {
-                            uint32 u32LocalPcr = PORT_HWA_ReadPcrValue(pPort, u8PinIndex);
-                            /* Check if the pin is HIGH-Z. In this case the driver needs to
-                             * configured to multiplex function 0*/
-                            u32LocalPcr &= ~(PORT_PCR_MUX_MASK);
-
-                            PORT_HWA_ConfigPin(pPort, u8PinIndex, u32LocalPcr);
-                        }
-                        else
-                        {
-                            /* Do nothing. Else branch present in order to avoid MISRA warning
-                             */
-                        }
-#if (STD_ON == PORT_SUPPORT_MULTICORE)
-
-                        Port_ReleaseLock(ePort, u32UsedCoreId, u8PinNum);
-                    }
-                }
-#endif
-
-                SchM_Exit_Port_PORT_EXCLUSIVE_AREA_04();
+            /* Configures Port Pin as Output */
+            if (PORT_PIN_OUT == pPortPinsConfigInfo[u8PinIndex].ePddr) {
+              /* Configure the pin direction as output in the PDDR register of
+               * GPIO IP */
+              GPIO_HWA_SetPinDirection(pGpio, u8PinNum);
             }
+            /* Configures Port Pin as Input or High-Z*/
+            else if (PORT_PIN_IN == pPortPinsConfigInfo[u8PinIndex].ePddr) {
+              /* Configure the pin direction as input in the PDDR register of
+               * GPIO IP */
+              GPIO_HWA_ClearPinDirection(pGpio, u8PinNum);
+            } else if (PORT_PIN_HIGH_Z == pPortPinsConfigInfo[u8PinIndex].ePddr) {
+              uint32 u32LocalPcr = PORT_HWA_ReadPcrValue(pPort, u8PinIndex);
+              /* Check if the pin is HIGH-Z. In this case the driver needs to
+               * configured to multiplex function 0*/
+              u32LocalPcr &= ~(PORT_PCR_MUX_MASK);
+
+              PORT_HWA_ConfigPin(pPort, u8PinIndex, u32LocalPcr);
+            } else {
+              /* Do nothing. Else branch present in order to avoid MISRA warning
+               */
+            }
+#if (STD_ON == PORT_SUPPORT_MULTICORE)
+
+            Port_ReleaseLock(ePort, u32UsedCoreId, u8PinNum);
+          }
         }
+#endif
+
+        SchM_Exit_Port_PORT_EXCLUSIVE_AREA_04();
+      }
     }
+  }
 }
 
 #if (STD_ON == PORT_SUPPORT_MULTICORE)
@@ -580,35 +544,31 @@ PORT_TEXT_SECTION void Port_LL_RefreshPortDirection(Port_Number               eP
  * @post none
  *
  */
-PORT_TEXT_SECTION static Port_LockType Port_LL_GetLock(Port_Number ePort, Port_PinNumber u8Pin)
-{
-    Port_LockType Ret = GET_LOCK_SUCCESS;
+PORT_TEXT_SECTION static Port_LockType Port_LL_GetLock(Port_Number ePort, Port_PinNumber u8Pin) {
+  Port_LockType Ret = GET_LOCK_SUCCESS;
 
-    PORT_Type *pPort = Port_PortInstanceTable[(uint32)ePort];
+  PORT_Type *pPort = Port_PortInstanceTable[(uint32)ePort];
 
-    /* Get the current CoreID*/
-    uint8 u8CurrentCoreID = GET_CPU_ID();
+  /* Get the current CoreID*/
+  uint8 u8CurrentCoreID = GET_CPU_ID();
 
-    uint8 u8CurrentCoreIDMask = ((uint8)1 << u8CurrentCoreID);
+  uint8 u8CurrentCoreIDMask = ((uint8)1 << u8CurrentCoreID);
 
-    /* Gets the current authorized CoreID*/
-    uint32 u32LocalPcrDWP = ((PORT_HWA_ReadPcrValue(pPort, u8Pin) & (uint32)0x3E000000) >> (uint32)25);
+  /* Gets the current authorized CoreID*/
+  uint32 u32LocalPcrDWP = ((PORT_HWA_ReadPcrValue(pPort, u8Pin) & (uint32)0x3E000000) >> (uint32)25);
 
-    /* Check write permissions*/
-    if (0u == ((uint32)u8CurrentCoreIDMask & u32LocalPcrDWP))
-    {
-        /* Enter critical region */
-        SchM_Enter_Port_PORT_EXCLUSIVE_AREA_07();
+  /* Check write permissions*/
+  if (0u == ((uint32)u8CurrentCoreIDMask & u32LocalPcrDWP)) {
+    /* Enter critical region */
+    SchM_Enter_Port_PORT_EXCLUSIVE_AREA_07();
 
-        /* Set only the current core to be accessible*/
-        PORT_HWA_SetDWP(pPort, u8Pin, ~u8CurrentCoreIDMask);
-    }
-    else
-    {
-        Ret = GET_LOCK_FAIL;
-    }
+    /* Set only the current core to be accessible*/
+    PORT_HWA_SetDWP(pPort, u8Pin, ~u8CurrentCoreIDMask);
+  } else {
+    Ret = GET_LOCK_FAIL;
+  }
 
-    return Ret;
+  return Ret;
 }
 
 /**
@@ -658,35 +618,29 @@ PORT_TEXT_SECTION static void Port_LL_ReleaseLock(Port_Number             ePort,
  * @retval         E_NOT_OK      Get spin lock failed.
  *
  */
-PORT_TEXT_SECTION Std_ReturnType Port_GetLock(uint8 u8ServiceID, Port_Number ePort, Port_PinNumber u8Pin)
-{
-    Std_ReturnType eSucc = E_OK;
-    /* PRQA S 2905 ++ Constant: Positive integer value truncated by cast to a
-     * smaller unsigned type. REASON: The actual timeout period may vary depending
-     * on the MCU frequency. */
-    uint32 u32Timeout = PORT_SPIN_LOCK_TIMEOUT;
-    /* PRQA S 2905 -- */
-    /* PRQA S 3415 ++
-                Constant: Right hand operand of '&&' or '||' is an expression with
-       persistent side effects. REASON: The left hand aim to prevent entry into a
-       deadlock.
-        */
-    while ((0U < u32Timeout) && (GET_LOCK_SUCCESS != Port_LL_GetLock(ePort, u8Pin)))
-    {
-        u32Timeout--;
-    }
-    /* PRQA S 3415 -- */
-    if (0U == u32Timeout)
-    {
-        eSucc = E_NOT_OK;
-#if (STD_ON == PORT_DEV_ERROR_DETECT)
-        (void)Det_ReportError(PORT_MODULE_ID,
-                              PORT_INSTANCE_ID,
-                              u8ServiceID,
-                              PORT_E_GET_SPIN_LOCK_FAILED);
-#endif /* PORT_DEV_ERROR_DETECT */
-    }
-    return eSucc;
+PORT_TEXT_SECTION Std_ReturnType Port_GetLock(uint8 u8ServiceID, Port_Number ePort, Port_PinNumber u8Pin) {
+  Std_ReturnType eSucc = E_OK;
+  /* PRQA S 2905 ++ Constant: Positive integer value truncated by cast to a
+   * smaller unsigned type. REASON: The actual timeout period may vary depending
+   * on the MCU frequency. */
+  uint32 u32Timeout = PORT_SPIN_LOCK_TIMEOUT;
+  /* PRQA S 2905 -- */
+  /* PRQA S 3415 ++
+     Constant: Right hand operand of '&&' or '||' is an expression with
+     persistent side effects. REASON: The left hand aim to prevent entry into a
+     deadlock.
+      */
+  while ((0U < u32Timeout) && (GET_LOCK_SUCCESS != Port_LL_GetLock(ePort, u8Pin))) {
+    u32Timeout--;
+  }
+  /* PRQA S 3415 -- */
+  if (0U == u32Timeout) {
+    eSucc = E_NOT_OK;
+  #if (STD_ON == PORT_DEV_ERROR_DETECT)
+    (void)Det_ReportError(PORT_MODULE_ID, PORT_INSTANCE_ID, u8ServiceID, PORT_E_GET_SPIN_LOCK_FAILED);
+  #endif /* PORT_DEV_ERROR_DETECT */
+  }
+  return eSucc;
 }
 
 /**

@@ -144,26 +144,22 @@ MCU_TEXT_SECTION uint32 RGM_GetLastResetFLag(void)
  * @param bLpClkEn select AON clock at low power mode
  * @note If use AON32K clock, the filter width less than 3 AON32K clock.
  */
-MCU_TEXT_SECTION void RGM_EnableResetFilter(RGM_FilterClkSrc eClk, uint8 u8BusClockFilterWidth, boolean bLpClkEn)
-{
-    uint32 u32TempVal = 0U;
+MCU_TEXT_SECTION void RGM_EnableResetFilter(RGM_FilterClkSrc eClk, uint8 u8BusClockFilterWidth, boolean bLpClkEn) {
+  uint32 u32TempVal = 0U;
 
-    /* add robustness item */
-    RGM_HWA_WriteRstfltReg(pRgm[0], 0U);
+  /* add robustness item */
+  RGM_HWA_WriteRstfltReg(pRgm[0], 0U);
 
-    if (RGM_RESET_FILTER_BUS_CLOCK == eClk)
-    {
-        u32TempVal  = (uint32)RGM_RSTFLT_RSTFLT_BUSW(u8BusClockFilterWidth);
-        u32TempVal |= (uint32)RGM_RSTFLT_RSTFLT_BUS_MASK;
+  if (RGM_RESET_FILTER_BUS_CLOCK == eClk) {
+    u32TempVal = (uint32)RGM_RSTFLT_RSTFLT_BUSW(u8BusClockFilterWidth);
+    u32TempVal |= (uint32)RGM_RSTFLT_RSTFLT_BUS_MASK;
 
-        RGM_HWA_WriteRstfltReg(pRgm[0], u32TempVal);
-    }
-    else
-    {
-        /* No deal with */
-    }
+    RGM_HWA_WriteRstfltReg(pRgm[0], u32TempVal);
+  } else {
+    /* No deal with */
+  }
 
-    (void)bLpClkEn;
+  (void)bLpClkEn;
 }
 
 #if ( MCU_CFG_RGM_MULTICORE_SUPPORT == STD_ON )
@@ -217,36 +213,32 @@ MCU_TEXT_SECTION void RGM_EnableCxTrigSysReset(uint8 u8C1TrigCfg, uint8 u8C2Trig
  * @param u16CoreReset Core reset event source
  * @param pIsrNotify Interrupt function
  */
-MCU_TEXT_SECTION void RGM_EnableInt(RGM_ResetDelayType eDelay, \
-                                    uint16 u16SysReset, \
-                                    const uint16* pCoreReset, \
-                                    const RGM_ISRCallbackType* pIsrNotify)
-{
-    /* Clear SRIE register first */
-    RGM_HWA_WriteSrieReg(pRgm[0], 0U);
+MCU_TEXT_SECTION void RGM_EnableInt(RGM_ResetDelayType eDelay, uint16 u16SysReset, const uint16 *pCoreReset, const RGM_ISRCallbackType *pIsrNotify) {
+  /* Clear SRIE register first */
+  RGM_HWA_WriteSrieReg(pRgm[0], 0U);
 
-    RGM_HWA_SetResetDelay(pRgm[0], eDelay);
-    RGM_HWA_EnableSysResetInterrupt(pRgm[0], u16SysReset);
+  RGM_HWA_SetResetDelay(pRgm[0], eDelay);
+  RGM_HWA_EnableSysResetInterrupt(pRgm[0], u16SysReset);
 
-    /* support core 0 RGM interrupt */
-    RGM_HWA_EnableCore0ResetInterrupt(pRgm[0], pCoreReset[0U]);
-    s_pRgmIntArrayPtr[0U] = pIsrNotify[0U];
+  /* support core 0 RGM interrupt */
+  RGM_HWA_EnableCore0ResetInterrupt(pRgm[0], pCoreReset[0U]);
+  s_pRgmIntArrayPtr[0U] = pIsrNotify[0U];
 
-#if(MCU_MAX_COREID_FORMAT > 1U)
-    /* support core 1 RGM interrupt */
-    RGM_HWA_EnableCore1ResetInterrupt(pRgm[0], pCoreReset[1U]);
-    s_pRgmIntArrayPtr[1U] = pIsrNotify[1U];
-#if(MCU_MAX_COREID_FORMAT > 2U)
-    /* support core 2 RGM interrupt */
-    RGM_HWA_EnableCore2ResetInterrupt(pRgm[0], pCoreReset[2U]);
-    s_pRgmIntArrayPtr[2U] = pIsrNotify[2U];
-#if(MCU_MAX_COREID_FORMAT > 3U)
-    /* support core 3 RGM interrupt */
-    RGM_HWA_EnableCore3ResetInterrupt(pRgm[0], pCoreReset[3U]);
-    s_pRgmIntArrayPtr[3U] = pIsrNotify[3U];
-#endif /* (MCU_MAX_COREID_FORMAT > 3U) */
-#endif /* (MCU_MAX_COREID_FORMAT > 2U) */
-#endif /* (MCU_MAX_COREID_FORMAT > 1U) */
+#if (MCU_MAX_COREID_FORMAT > 1U)
+  /* support core 1 RGM interrupt */
+  RGM_HWA_EnableCore1ResetInterrupt(pRgm[0], pCoreReset[1U]);
+  s_pRgmIntArrayPtr[1U] = pIsrNotify[1U];
+  #if (MCU_MAX_COREID_FORMAT > 2U)
+  /* support core 2 RGM interrupt */
+  RGM_HWA_EnableCore2ResetInterrupt(pRgm[0], pCoreReset[2U]);
+  s_pRgmIntArrayPtr[2U] = pIsrNotify[2U];
+    #if (MCU_MAX_COREID_FORMAT > 3U)
+  /* support core 3 RGM interrupt */
+  RGM_HWA_EnableCore3ResetInterrupt(pRgm[0], pCoreReset[3U]);
+  s_pRgmIntArrayPtr[3U] = pIsrNotify[3U];
+    #endif /* (MCU_MAX_COREID_FORMAT > 3U) */
+  #endif   /* (MCU_MAX_COREID_FORMAT > 2U) */
+#endif     /* (MCU_MAX_COREID_FORMAT > 1U) */
 }
 
 /**

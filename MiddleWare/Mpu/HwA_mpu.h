@@ -256,9 +256,8 @@ LOCAL_INLINE uint32  MPU_HWA_Get_Type(void)
  *
  *
  */
-LOCAL_INLINE void  MPU_HWA_Fault_Disable(void)
-{
-    FC7XXX_SCB->SHCSR &= ~((uint32)FC7XXX_SCB_SHCSR_MEMFAULTENA_MASK);
+LOCAL_INLINE void MPU_HWA_Fault_Disable(void) {
+  FC7XXX_SCB->SHCSR &= ~((uint32)FC7XXX_SCB_SHCSR_MEMFAULTENA_MASK);
 }
 
 /**
@@ -288,9 +287,8 @@ LOCAL_INLINE void  MPU_HWA_Set_CR(uint32 u32RegValue)
  * @param u32RegValue  the value write to register
  * @return LOCAL_INLINE 
  */
-LOCAL_INLINE void  MPU_HWA_Set_NR(uint8 u32RegValue)
-{
-   CORTEX_MPU->MPU_RNR  = (MPU_REGION_MASK_U32 & u32RegValue);
+LOCAL_INLINE void MPU_HWA_Set_NR(uint8 u32RegValue) {
+  CORTEX_MPU->MPU_RNR = (MPU_REGION_MASK_U32 & u32RegValue);
 }
 
 /**
@@ -299,9 +297,8 @@ LOCAL_INLINE void  MPU_HWA_Set_NR(uint8 u32RegValue)
  * @param u32RegValue  the value write to register
  * @return LOCAL_INLINE 
  */
-LOCAL_INLINE void  MPU_HWA_Set_BAR(uint32 u32RegValue)
-{
-   CORTEX_MPU->MPU_RBAR = u32RegValue;
+LOCAL_INLINE void MPU_HWA_Set_BAR(uint32 u32RegValue) {
+  CORTEX_MPU->MPU_RBAR = u32RegValue;
 }
 
 

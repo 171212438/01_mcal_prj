@@ -155,14 +155,12 @@ static void MCU_CMU_Disable(const CMU_InstanceType eInstance, const CMU_CfgType 
  *
  * @param pccGrpConfig PCC configurations
  */
-MCU_TEXT_SECTION static void MCU_PCC_Init(const PCC_GrpConfigType *const pPccGrpConfig)
-{
-    uint32 u32PccConfigNo;
+MCU_TEXT_SECTION static void MCU_PCC_Init(const PCC_GrpConfigType *const pPccGrpConfig) {
+  uint32 u32PccConfigNo;
 
-    for (u32PccConfigNo = 0U; u32PccConfigNo < pPccGrpConfig->u32PccConfigNo; u32PccConfigNo++)
-    {
-        PCC_SetPcc(&(pPccGrpConfig->pPccConfig)[u32PccConfigNo]);
-    }
+  for (u32PccConfigNo = 0U; u32PccConfigNo < pPccGrpConfig->u32PccConfigNo; u32PccConfigNo++) {
+    PCC_SetPcc(&(pPccGrpConfig->pPccConfig)[u32PccConfigNo]);
+  }
 }
 
 /**
@@ -171,12 +169,11 @@ MCU_TEXT_SECTION static void MCU_PCC_Init(const PCC_GrpConfigType *const pPccGrp
  * @param pScgCfg SCG register configuration
  * @return SCG configuration status
  */
-MCU_TEXT_SECTION static SCG_StatusType MCU_SCG_Init(const SCG_ClockType *const pScgCfg)
-{
-    SCG_StatusType eScgStatus = SCG_STATUS_SUCCESS;
-    boolean        bFircSet   = (boolean)FALSE;
+MCU_TEXT_SECTION static SCG_StatusType MCU_SCG_Init(const SCG_ClockType *const pScgCfg) {
+  SCG_StatusType eScgStatus = SCG_STATUS_SUCCESS;
+  boolean bFircSet = (boolean)FALSE;
 
-    /* clang-format off */
+  /* clang-format off */
     SCG_FircType tFircCfg =
     {
         .bEnable   = TRUE,
@@ -188,156 +185,141 @@ MCU_TEXT_SECTION static SCG_StatusType MCU_SCG_Init(const SCG_ClockType *const p
         .eDivM     = SCG_ASYNCCLOCKDIV_BY1,
         .eDivL     = SCG_ASYNCCLOCKDIV_BY2
     };
-    /* clang-format on */
+  /* clang-format on */
 
-    /* Switch to credible clock */
-    if ((uint8)SCG_CLOCK_SRC_FIRC != (uint8)SCG_GetSysClockSrc())
-    {
-        if ((boolean)TRUE == pScgCfg->FircConfig.bEnable)
-        {
-            eScgStatus = SCG_SetFIRC(&(pScgCfg->FircConfig));
-            bFircSet   = (boolean)TRUE;
-        }
-        else
-        {
-            eScgStatus = SCG_SetFIRC(&tFircCfg);
-        }
-
-        if (SCG_STATUS_SUCCESS == eScgStatus)
-        {
-            eScgStatus = SCG_SwitchClkCtrlSrc(SCG_CLOCK_SRC_FIRC);
-        }
+  /* Switch to credible clock */
+  if ((uint8)SCG_CLOCK_SRC_FIRC != (uint8)SCG_GetSysClockSrc()) {  /* If FIRC is not used as system clock, switch to FIRC first. */
+    if ((boolean)TRUE == pScgCfg->FircConfig.bEnable) {
+      eScgStatus = SCG_SetFIRC(&(pScgCfg->FircConfig));
+      bFircSet = (boolean)TRUE;
+    } else {
+      eScgStatus = SCG_SetFIRC(&tFircCfg);
     }
 
-    /* Disable PLL0 first */
-    if (SCG_STATUS_SUCCESS == eScgStatus)
-    {
-        eScgStatus = SCG_DisablePLLClock(SCG_PLL0);
+    if (SCG_STATUS_SUCCESS == eScgStatus) {
+      eScgStatus = SCG_SwitchClkCtrlSrc(SCG_CLOCK_SRC_FIRC);  /* Switch system clock to FIRC */
     }
+  }
 
-#if (MCU_CFG_SCG_PLL1_SUPPORT == STD_ON)
-    /* Disable PLL1 */
-    if (SCG_STATUS_SUCCESS == eScgStatus)
-    {
-        eScgStatus = SCG_DisablePLLClock(SCG_PLL1);
-    }
-#endif /* (MCU_CFG_SCG_PLL1_SUPPORT == STD_ON) */
+  /* Disable PLL0 first */
+  if (SCG_STATUS_SUCCESS == eScgStatus) {
+    eScgStatus = SCG_DisablePLLClock(SCG_PLL0);
+  }
 
-    if (SCG_STATUS_SUCCESS == eScgStatus)
-    {
-        /* Configure SIRC */
-        (void)SCG_SetSIRC(&(pScgCfg->SircConfig));
+  #if (MCU_CFG_SCG_PLL1_SUPPORT == STD_ON)
+  /* Disable PLL1 */
+  if (SCG_STATUS_SUCCESS == eScgStatus) {
+    eScgStatus = SCG_DisablePLLClock(SCG_PLL1);
+  }
+  #endif /* (MCU_CFG_SCG_PLL1_SUPPORT == STD_ON) */
 
-        /* Configure SIRC32K */
-        (void)SCG_SetSIRC32K(&(pScgCfg->Sirc32kconfig));
+  if (SCG_STATUS_SUCCESS == eScgStatus) {
+    /* Configure SIRC */
+    (void)SCG_SetSIRC(&(pScgCfg->SircConfig));
 
-        /* Configure SOSC */
-        (void)SCG_SetSOSC(&(pScgCfg->SoscConfig));
+    /* Configure SIRC32K */
+    (void)SCG_SetSIRC32K(&(pScgCfg->Sirc32kconfig));
 
-        /* Configure FOSC */
-        eScgStatus = SCG_SetFOSC(&(pScgCfg->FoscConfig));
-    }
+    /* Configure SOSC */
+    (void)SCG_SetSOSC(&(pScgCfg->SoscConfig));
 
-    /* Configure PLL0 */
-    if (SCG_STATUS_SUCCESS == eScgStatus)
-    {
-        eScgStatus = SCG_SetPLL0(&(pScgCfg->Pll0Config));
-    }
+    /* Configure FOSC */
+    eScgStatus = SCG_SetFOSC(&(pScgCfg->FoscConfig));
+  }
 
-#if (MCU_CFG_SCG_PLL1_SUPPORT == STD_ON)
-    /* Configure PLL1 */
-    if (SCG_STATUS_SUCCESS == eScgStatus)
-    {
-        eScgStatus = SCG_SetPLL1(&(pScgCfg->Pll1Config));
-    }
-#endif /* (MCU_CFG_SCG_PLL1_SUPPORT == STD_ON) */
+  /* Configure PLL0 */
+  if (SCG_STATUS_SUCCESS == eScgStatus) {
+    eScgStatus = SCG_SetPLL0(&(pScgCfg->Pll0Config));
+  }
 
-    /* Configure system clock */
-    if (SCG_STATUS_SUCCESS == eScgStatus)
-    {
-        eScgStatus = SCG_SetClkCtrl(&(pScgCfg->ClockCtrlConfig));
+  #if (MCU_CFG_SCG_PLL1_SUPPORT == STD_ON)
+  /* Configure PLL1 */
+  if (SCG_STATUS_SUCCESS == eScgStatus) {
+    eScgStatus = SCG_SetPLL1(&(pScgCfg->Pll1Config));
+  }
+  #endif /* (MCU_CFG_SCG_PLL1_SUPPORT == STD_ON) */
 
-        /* Configure clock out */
-        SCG_SetClkOut(&(pScgCfg->ClockCtrlConfig));
-    }
+  /* Configure system clock */
+  if (SCG_STATUS_SUCCESS == eScgStatus) {
+    eScgStatus = SCG_SetClkCtrl(&(pScgCfg->ClockCtrlConfig));
 
-    /* Configure FIRC */
-    if ((SCG_STATUS_SUCCESS == eScgStatus) && ((boolean)FALSE == bFircSet))
-    {
-        eScgStatus = SCG_SetFIRC(&(pScgCfg->FircConfig));
-    }
+    /* Configure clock out */
+    SCG_SetClkOut(&(pScgCfg->ClockCtrlConfig));
+  }
 
-    return eScgStatus;
+  /* Configure FIRC */
+  if ((SCG_STATUS_SUCCESS == eScgStatus) && ((boolean)FALSE == bFircSet)) {
+    eScgStatus = SCG_SetFIRC(&(pScgCfg->FircConfig));
+  }
+
+  return eScgStatus;
 }
 
-#if (MCU_CFG_SMC_INIT_API_SUPPORT == STD_ON)
+  #if (MCU_CFG_SMC_INIT_API_SUPPORT == STD_ON)
 /**
  * @brief Configure SMC register
  *
  * @param CLOCK_SMC_pConfig CSC0 configuration
  */
-MCU_TEXT_SECTION static void MCU_SMC_Init(const CLOCK_SMC_ConfigType *const CLOCK_SMC_pConfig)
-{
-    /* Configure SMC AONCLK */
-    SMC_SetAonClkSrc(&(CLOCK_SMC_pConfig->SMC_tAonClkConfig));
+MCU_TEXT_SECTION static void MCU_SMC_Init(const CLOCK_SMC_ConfigType *const CLOCK_SMC_pConfig) {
+  /* Configure SMC AONCLK */
+  SMC_SetAonClkSrc(&(CLOCK_SMC_pConfig->SMC_tAonClkConfig));
 
-    /* Configure SMC Clock out */
-    SMC_SetClockout(&(CLOCK_SMC_pConfig->SMC_tClkOutConfig));
+  /* Configure SMC Clock out */
+  SMC_SetClockout(&(CLOCK_SMC_pConfig->SMC_tClkOutConfig));
 
-    /* Set LP wakeup pad configuration */
-    SMC_SetLPWakeUpPad(CLOCK_SMC_pConfig->SMC_tLPWakeUpPadConfig);
+  /* Set LP wakeup pad configuration */
+  SMC_SetLPWakeUpPad(CLOCK_SMC_pConfig->SMC_tLPWakeUpPadConfig);
 
-    /* Set mixed used configuration */
-    SMC_SetMixedUsedConfiguration(&(CLOCK_SMC_pConfig->SMC_tMixedUsedConfig));
+  /* Set mixed used configuration */
+  SMC_SetMixedUsedConfiguration(&(CLOCK_SMC_pConfig->SMC_tMixedUsedConfig));
 }
-#else
+  #else
 /**
  * @brief Configure CSC0 register
  *
  * @param CLOCK_CSC0_pConfig CSC0 configuration
  */
-MCU_TEXT_SECTION static void MCU_CSC0_Init(const CLOCK_CSC0_ConfigType *const CLOCK_CSC0_pConfig)
-{
-    /* Configure CSC0 AONCLK */
-    CSC0_SetAonClkSrc(&(CLOCK_CSC0_pConfig->CSC0_tAonClkConfig));
+MCU_TEXT_SECTION static void MCU_CSC0_Init(const CLOCK_CSC0_ConfigType *const CLOCK_CSC0_pConfig) {
+  /* Configure CSC0 AONCLK */
+  CSC0_SetAonClkSrc(&(CLOCK_CSC0_pConfig->CSC0_tAonClkConfig));
 
-    /* Configure CSC0 Clock out */
-    CSC0_SetClockout(&(CLOCK_CSC0_pConfig->CSC0_tClkOutConfig));
+  /* Configure CSC0 Clock out */
+  CSC0_SetClockout(&(CLOCK_CSC0_pConfig->CSC0_tClkOutConfig));
 
-    /* Enable HClock */
-    CSC0_EnableHClock();
+  /* Enable HClock */
+  CSC0_EnableHClock();
 
-#if (MCU_CFG_CSC0_WAKEUP_PAD_SUPPORT == STD_ON)
-    /* Set LP wakeup pad configuration */
-    CSC0_SetLPWakeUpPad(CLOCK_CSC0_pConfig->CSC0_tLPWakeUpPadConfig);
-#endif /*(MCU_CFG_CSC0_WAKEUP_PAD_SUPPORT == STD_ON)*/
+    #if (MCU_CFG_CSC0_WAKEUP_PAD_SUPPORT == STD_ON)
+  /* Set LP wakeup pad configuration */
+  CSC0_SetLPWakeUpPad(CLOCK_CSC0_pConfig->CSC0_tLPWakeUpPadConfig);
+    #endif /*(MCU_CFG_CSC0_WAKEUP_PAD_SUPPORT == STD_ON)*/
 }
-#endif /* (MCU_CFG_SMC_INIT_API_SUPPORT == STD_ON)  */
+  #endif /* (MCU_CFG_SMC_INIT_API_SUPPORT == STD_ON)  */
 
 /**
  * @brief Configure SCM register
  *
  * @param CLOCK_SCM_pConfig SCM configuration
  */
-MCU_TEXT_SECTION static void MCU_SCM_Init(const CLOCK_SCM_ConfigType *const CLOCK_SCM_pConfig)
-{
-    /* Configure SCM trace clock */
-    SCM_SetTraceClockConfig(&(CLOCK_SCM_pConfig->SCM_tTraceClkConfig));
+MCU_TEXT_SECTION static void MCU_SCM_Init(const CLOCK_SCM_ConfigType *const CLOCK_SCM_pConfig) {
+  /* Configure SCM trace clock */
+  SCM_SetTraceClockConfig(&(CLOCK_SCM_pConfig->SCM_tTraceClkConfig));
 
-#if (MCU_CFG_SCM_SUBSYSTEM_SUPPORT == STD_ON)
-    SCM_SetSubSysClockConfig(&(CLOCK_SCM_pConfig->SCM_tSubSysClkConfig));
-#else
-    /* Configure Hsm clock */
-    SCM_SetHsmClockConfig(&(CLOCK_SCM_pConfig->SCM_tHsmClkConfig));
-#endif /* (MCU_CFG_SCM_SUBSYSTEM_SUPPORT == STD_ON) */
+  #if (MCU_CFG_SCM_SUBSYSTEM_SUPPORT == STD_ON)
+  SCM_SetSubSysClockConfig(&(CLOCK_SCM_pConfig->SCM_tSubSysClkConfig));
+  #else
+  /* Configure Hsm clock */
+  SCM_SetHsmClockConfig(&(CLOCK_SCM_pConfig->SCM_tHsmClkConfig));
+  #endif /* (MCU_CFG_SCM_SUBSYSTEM_SUPPORT == STD_ON) */
 
-#if (MCU_CFG_SCM_HSADC_BIAS_FORCE_SUPPORT == STD_ON)
-    /* Configure HSADC bias force */
-    SCM_SetHsadcBiasForce(CLOCK_SCM_pConfig->bHsAdcBiasForceEn);
-#endif /* (MCU_CFG_SCM_HSADC_BIAS_FORCE_SUPPORT == STD_ON) */
+  #if (MCU_CFG_SCM_HSADC_BIAS_FORCE_SUPPORT == STD_ON)
+  /* Configure HSADC bias force */
+  SCM_SetHsadcBiasForce(CLOCK_SCM_pConfig->bHsAdcBiasForceEn);
+  #endif /* (MCU_CFG_SCM_HSADC_BIAS_FORCE_SUPPORT == STD_ON) */
 }
 
-#if (MCU_ENABLE_CMU == STD_ON)
+  #if (MCU_ENABLE_CMU == STD_ON)
 /**
  * @brief Configure CMU
  *
@@ -418,7 +400,7 @@ MCU_TEXT_SECTION static void MCU_CMU_Disable(const CMU_InstanceType   eInstance,
         /* If CMU instance is not enabled according to configuration, do nothing here. */
     }
 }
-#endif /* #if (MCU_ENABLE_CMU == STD_ON) */
+  #endif /* #if (MCU_ENABLE_CMU == STD_ON) */
 
 /*==================================================================================================
                                        GLOBAL FUNCTIONS
@@ -432,34 +414,32 @@ MCU_TEXT_SECTION static void MCU_CMU_Disable(const CMU_InstanceType   eInstance,
  * @return Function status
  * @note   [FUNC_MCU_0030]
  */
-MCU_TEXT_SECTION Std_ReturnType Mcu_Hw_InitClock(const Mcu_ClockConfigType *const Mcu_pClockConfig)
-{
-    Std_ReturnType bStatus;
+MCU_TEXT_SECTION Std_ReturnType Mcu_Hw_InitClock(const Mcu_ClockConfigType *const Mcu_pClockConfig) {
+  Std_ReturnType bStatus;
 
-    /* Initialize SCG */
-    bStatus = (Std_ReturnType)MCU_SCG_Init(Mcu_pClockConfig->SCG_pClockConfig);
+  /* Initialize SCG */
+  bStatus = (Std_ReturnType)MCU_SCG_Init(Mcu_pClockConfig->SCG_pClockConfig);
 
-    if (bStatus == E_OK)
-    {
-        /* Initialize PCC */
-        MCU_PCC_Init(Mcu_pClockConfig->PCC_GRP_pConfig);
+  if (bStatus == E_OK) {
+    /* Initialize PCC */
+    MCU_PCC_Init(Mcu_pClockConfig->PCC_GRP_pConfig);
 
-#if (MCU_CFG_SMC_INIT_API_SUPPORT == STD_ON)
-        /* Initialize SMC Clock */
-        MCU_SMC_Init(Mcu_pClockConfig->CLOCK_SMC_pConfig);
-#else
-        /* Initialize CSC0 */
-        MCU_CSC0_Init(Mcu_pClockConfig->CLOCK_CSC0_pConfig);
-#endif /* (MCU_CFG_SMC_INIT_API_SUPPORT == STD_ON)  */
+  #if (MCU_CFG_SMC_INIT_API_SUPPORT == STD_ON)
+    /* Initialize SMC Clock */
+    MCU_SMC_Init(Mcu_pClockConfig->CLOCK_SMC_pConfig);
+  #else
+    /* Initialize CSC0 */
+    MCU_CSC0_Init(Mcu_pClockConfig->CLOCK_CSC0_pConfig);
+  #endif /* (MCU_CFG_SMC_INIT_API_SUPPORT == STD_ON)  */
 
-        /* Initialize SCM */
-        MCU_SCM_Init(Mcu_pClockConfig->CLOCK_SCM_pConfig);
-#if (MCU_ENABLE_CMU == STD_ON)
-        /* Initialize CMU */
-        MCU_CMU_Init(Mcu_pClockConfig->CLOCK_CMU_Config);
-#endif /* (MCU_ENABLE_CMU == STD_ON) */
-    }
-    return bStatus;
+    /* Initialize SCM */
+    MCU_SCM_Init(Mcu_pClockConfig->CLOCK_SCM_pConfig);
+  #if (MCU_ENABLE_CMU == STD_ON)
+    /* Initialize CMU */
+    MCU_CMU_Init(Mcu_pClockConfig->CLOCK_CMU_Config);
+  #endif /* (MCU_ENABLE_CMU == STD_ON) */
+  }
+  return bStatus;
 }
 #endif /* (MCU_INIT_CLOCK == STD_ON) */
 
@@ -482,72 +462,54 @@ MCU_TEXT_SECTION void Mcu_Hw_Reset(void)
  * @param bPll1En Pll0 status
  * @return PLL status
  */
-MCU_TEXT_SECTION Mcu_PllStatusType Mcu_Hw_ScgGetPLLStatus(void)
-{
-    Mcu_PllStatusType ePllStatus = MCU_PLL_UNLOCKED;
-    boolean           bPll0EnStatus;
-    boolean           bPll0LockStatus;
-#if (MCU_CFG_SCG_PLL1_SUPPORT == STD_ON)
-    boolean bPll1EnStatus;
-    boolean bPll1LockStatus;
-#endif /* (MCU_CFG_SCG_PLL1_SUPPORT == STD_ON) */
+MCU_TEXT_SECTION Mcu_PllStatusType Mcu_Hw_ScgGetPLLStatus(void) {
+  Mcu_PllStatusType ePllStatus = MCU_PLL_UNLOCKED;
+  boolean bPll0EnStatus;
+  boolean bPll0LockStatus;
+  #if (MCU_CFG_SCG_PLL1_SUPPORT == STD_ON)
+  boolean bPll1EnStatus;
+  boolean bPll1LockStatus;
+  #endif /* (MCU_CFG_SCG_PLL1_SUPPORT == STD_ON) */
 
-    bPll0EnStatus   = SCG_GetPllEnableStatus(SCG_PLL0_CLK);
-    bPll0LockStatus = SCG_GetClockStatus(SCG_PLL0_CLK);
-#if (MCU_CFG_SCG_PLL1_SUPPORT == STD_ON)
-    bPll1EnStatus   = SCG_GetPllEnableStatus(SCG_PLL1_CLK);
-    bPll1LockStatus = SCG_GetClockStatus(SCG_PLL1_CLK);
-#endif /* (MCU_CFG_SCG_PLL1_SUPPORT == STD_ON) */
+  bPll0EnStatus = SCG_GetPllEnableStatus(SCG_PLL0_CLK);
+  bPll0LockStatus = SCG_GetClockStatus(SCG_PLL0_CLK);
+  #if (MCU_CFG_SCG_PLL1_SUPPORT == STD_ON)
+  bPll1EnStatus = SCG_GetPllEnableStatus(SCG_PLL1_CLK);
+  bPll1LockStatus = SCG_GetClockStatus(SCG_PLL1_CLK);
+  #endif /* (MCU_CFG_SCG_PLL1_SUPPORT == STD_ON) */
 
-    if ((boolean)TRUE == bPll0EnStatus)
+  if ((boolean)TRUE == bPll0EnStatus) {
+  #if (MCU_CFG_SCG_PLL1_SUPPORT == STD_ON)
+    if ((boolean)TRUE == bPll1EnStatus) {
+      if (((boolean)TRUE == bPll0LockStatus) && ((boolean)TRUE == bPll1LockStatus)) {
+        ePllStatus = MCU_PLL_LOCKED;
+      } else {
+        ePllStatus = MCU_PLL_UNLOCKED;
+      }
+    } else
+  #endif /* (MCU_CFG_SCG_PLL1_SUPPORT == STD_ON) */
     {
-#if (MCU_CFG_SCG_PLL1_SUPPORT == STD_ON)
-        if ((boolean)TRUE == bPll1EnStatus)
-        {
-            if (((boolean)TRUE == bPll0LockStatus) && ((boolean)TRUE == bPll1LockStatus))
-            {
-                ePllStatus = MCU_PLL_LOCKED;
-            }
-            else
-            {
-                ePllStatus = MCU_PLL_UNLOCKED;
-            }
-        }
-        else
-#endif /* (MCU_CFG_SCG_PLL1_SUPPORT == STD_ON) */
-        {
-            if ((boolean)TRUE == bPll0LockStatus)
-            {
-                ePllStatus = MCU_PLL_LOCKED;
-            }
-            else
-            {
-                ePllStatus = MCU_PLL_UNLOCKED;
-            }
-        }
+      if ((boolean)TRUE == bPll0LockStatus) {
+        ePllStatus = MCU_PLL_LOCKED;
+      } else {
+        ePllStatus = MCU_PLL_UNLOCKED;
+      }
     }
-    else
-    {
-#if (MCU_CFG_SCG_PLL1_SUPPORT == STD_ON)
-        if ((boolean)TRUE == bPll1EnStatus)
-        {
-            if ((boolean)TRUE == bPll1LockStatus)
-            {
-                ePllStatus = MCU_PLL_LOCKED;
-            }
-            else
-            {
-                ePllStatus = MCU_PLL_UNLOCKED;
-            }
-        }
-        else
-        {
-            ePllStatus = MCU_PLL_UNLOCKED;
-        }
-#endif /* (MCU_CFG_SCG_PLL1_SUPPORT == STD_ON) */
+  } else {
+  #if (MCU_CFG_SCG_PLL1_SUPPORT == STD_ON)
+    if ((boolean)TRUE == bPll1EnStatus) {
+      if ((boolean)TRUE == bPll1LockStatus) {
+        ePllStatus = MCU_PLL_LOCKED;
+      } else {
+        ePllStatus = MCU_PLL_UNLOCKED;
+      }
+    } else {
+      ePllStatus = MCU_PLL_UNLOCKED;
     }
+  #endif /* (MCU_CFG_SCG_PLL1_SUPPORT == STD_ON) */
+  }
 
-    return ePllStatus;
+  return ePllStatus;
 }
 #endif
 
@@ -769,42 +731,34 @@ MCU_TEXT_SECTION void Mcu_Hw_CmuDisableNoStop(const CLOCK_CMU_ConfigType *const 
  *
  * @param pConfigPtr RGM configurations
  */
-MCU_TEXT_SECTION void Mcu_Hw_RgmInit(const Mcu_RGM_ConfigType *const pConfigPtr)
-{
-    RGM_ISRCallbackType pIsrNotificationArrayPtr[MCU_MAX_COREID_FORMAT] = MCU_DRIVER_INIT_PTR_ARRAY;
+MCU_TEXT_SECTION void Mcu_Hw_RgmInit(const Mcu_RGM_ConfigType *const pConfigPtr) {
+  RGM_ISRCallbackType pIsrNotificationArrayPtr[MCU_MAX_COREID_FORMAT] = MCU_DRIVER_INIT_PTR_ARRAY;
 
-#if (MCU_RGM_ISR_NOTIFICATION_USED == STD_ON)
-#if (MCU_CFG_RGM_MULTICORE_SUPPORT == STD_ON)
-    pIsrNotificationArrayPtr[0U] = MCU_RGM_DELAY_NOTIFICATION_CPU0;
-#if (MCU_MAX_COREID_FORMAT > 1U)
-    pIsrNotificationArrayPtr[1U] = MCU_RGM_DELAY_NOTIFICATION_CPU1;
-#if (MCU_MAX_COREID_FORMAT > 2U)
-    pIsrNotificationArrayPtr[2U] = MCU_RGM_DELAY_NOTIFICATION_CPU2;
-#if (MCU_MAX_COREID_FORMAT > 3U)
-    pIsrNotificationArrayPtr[3U] = MCU_RGM_DELAY_NOTIFICATION_CPU3;
-#endif /* (MCU_MAX_COREID_FORMAT > 3U) */
-#endif /* (MCU_MAX_COREID_FORMAT > 2U) */
-#endif /* (MCU_MAX_COREID_FORMAT > 1U) */
-#else
-    pIsrNotificationArrayPtr[0U] = MCU_RGM_DELAY_NOTIFICATION;
-#endif /* ( MCU_CFG_RGM_MULTICORE_SUPPORT == STD_ON ) */
-#endif /* (MCU_RGM_ISR_NOTIFICATION_USED == STD_ON) */
+  #if (MCU_RGM_ISR_NOTIFICATION_USED == STD_ON)
+    #if (MCU_CFG_RGM_MULTICORE_SUPPORT == STD_ON)
+  pIsrNotificationArrayPtr[0U] = MCU_RGM_DELAY_NOTIFICATION_CPU0;
+      #if (MCU_MAX_COREID_FORMAT > 1U)
+  pIsrNotificationArrayPtr[1U] = MCU_RGM_DELAY_NOTIFICATION_CPU1;
+        #if (MCU_MAX_COREID_FORMAT > 2U)
+  pIsrNotificationArrayPtr[2U] = MCU_RGM_DELAY_NOTIFICATION_CPU2;
+          #if (MCU_MAX_COREID_FORMAT > 3U)
+  pIsrNotificationArrayPtr[3U] = MCU_RGM_DELAY_NOTIFICATION_CPU3;
+          #endif /* (MCU_MAX_COREID_FORMAT > 3U) */
+        #endif   /* (MCU_MAX_COREID_FORMAT > 2U) */
+      #endif     /* (MCU_MAX_COREID_FORMAT > 1U) */
+    #else
+  pIsrNotificationArrayPtr[0U] = MCU_RGM_DELAY_NOTIFICATION;
+    #endif /* ( MCU_CFG_RGM_MULTICORE_SUPPORT == STD_ON ) */
+  #endif   /* (MCU_RGM_ISR_NOTIFICATION_USED == STD_ON) */
 
-    /* Configure reset filter */
-    RGM_EnableResetFilter(pConfigPtr->eFliterClkSrc,
-                          pConfigPtr->u8BusClockFilterWidth,
-                          pConfigPtr->bResetfiltAonLp);
-#if (MCU_CFG_RGM_MULTICORE_SUPPORT == STD_ON)
-    /* Configure core 1, core2 and core 3 reset trigger system reset */
-    RGM_EnableCxTrigSysReset(pConfigPtr->u8Core1TrigSysRstCfg,
-                             pConfigPtr->u8Core2TrigSysRstCfg,
-                             pConfigPtr->u8Core3TrigSysRstCfg);
-#endif
-    /* Enable interrupt */
-    RGM_EnableInt(pConfigPtr->eDelay,
-                  pConfigPtr->u16SysResetInterruptCfg,
-                  pConfigPtr->au16CoreResetInterruptCfg,
-                  pIsrNotificationArrayPtr);
+  /* Configure reset filter */
+  RGM_EnableResetFilter(pConfigPtr->eFliterClkSrc, pConfigPtr->u8BusClockFilterWidth, pConfigPtr->bResetfiltAonLp);
+  #if (MCU_CFG_RGM_MULTICORE_SUPPORT == STD_ON)
+  /* Configure core 1, core2 and core 3 reset trigger system reset */
+  RGM_EnableCxTrigSysReset(pConfigPtr->u8Core1TrigSysRstCfg, pConfigPtr->u8Core2TrigSysRstCfg, pConfigPtr->u8Core3TrigSysRstCfg);
+  #endif
+  /* Enable interrupt */
+  RGM_EnableInt(pConfigPtr->eDelay, pConfigPtr->u16SysResetInterruptCfg, pConfigPtr->au16CoreResetInterruptCfg, pIsrNotificationArrayPtr);
 }
 
 /**
@@ -927,15 +881,14 @@ MCU_TEXT_SECTION Mcu_RawResetType Mcu_Hw_RgmGetResetRawValue(void)
  *
  * @param pConfigPtr Pointer to PMC configuration structure.
  */
-MCU_TEXT_SECTION void Mcu_Hw_PmcPowerInit(const PMC_InterruptType *const pConfigPtr)
-{
-    /* PMC init */
-    Pmc_Init(pConfigPtr);
+MCU_TEXT_SECTION void Mcu_Hw_PmcPowerInit(const PMC_InterruptType *const pConfigPtr) {
+  /* PMC init */
+  Pmc_Init(pConfigPtr);
 
-    /* [FUNC_MCU_0002] */
-#if (MCU_PMC_ISR_NOTIFICATION_USED == STD_ON)
-    PMC_ErrorNotify = MCU_PMC_VOLTAGE_ERROR_NOTIFICATION;
-#endif
+  /* [FUNC_MCU_0002] */
+  #if (MCU_PMC_ISR_NOTIFICATION_USED == STD_ON)
+  PMC_ErrorNotify = MCU_PMC_VOLTAGE_ERROR_NOTIFICATION;
+  #endif
 }
 
 /**

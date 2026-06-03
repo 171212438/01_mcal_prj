@@ -237,22 +237,22 @@ MCU_TEXT_SECTION void Mcu_Init(const Mcu_ConfigType *ConfigPtr) {
 
       /* clang-format off */
 #ifndef MCU_MAX_NORAMCONFIGS
-            /* Save the Mcu Ram Sector IDs configurations. */
-            for (u32NoConfigs = (uint32)0U; u32NoConfigs < Mcu_pConfigPtr->Mcu_NoRamConfigs; u32NoConfigs++)
-            {
-                Mcu_au8RamConfigIds[(*Mcu_pConfigPtr->Mcu_apRamConfig)[u32NoConfigs].Mcu_RamSectorId] = (uint8)u32NoConfigs;
-            }
+    /* Save the Mcu Ram Sector IDs configurations. */
+    for (u32NoConfigs = (uint32)0U; u32NoConfigs < Mcu_pConfigPtr->Mcu_NoRamConfigs; u32NoConfigs++)
+    {
+        Mcu_au8RamConfigIds[(*Mcu_pConfigPtr->Mcu_apRamConfig)[u32NoConfigs].Mcu_RamSectorId] = (uint8)u32NoConfigs;
+    }
 #endif
       /* clang-format on */
 
 #if (MCU_ENABLE_RGM == STD_ON)
-      /* Init the RGM module. [FUNC_MCU_0044] */
-      Mcu_Hw_RgmInit(Mcu_pConfigPtr->Mcu_pModuleConfig->RGM_pResetConfig);
+    /* Init the RGM module. [FUNC_MCU_0044] */
+    Mcu_Hw_RgmInit(Mcu_pConfigPtr->Mcu_pModuleConfig->RGM_pResetConfig);
 #endif
 
 #if (MCU_ENABLE_PMC == STD_ON)
-      /* Configure the Power Management Unit. [FUNC_MCU_0004/0042] */
-      Mcu_Hw_PmcPowerInit(Mcu_pConfigPtr->Mcu_pModuleConfig->PMC_pConfig);
+    /* Configure the Power Management Unit. [FUNC_MCU_0004/0042] */
+    Mcu_Hw_PmcPowerInit(Mcu_pConfigPtr->Mcu_pModuleConfig->PMC_pConfig);
 #endif
 
 #if (MCU_DEV_ERROR_DETECT == STD_ON)
@@ -391,99 +391,73 @@ MCU_TEXT_SECTION Std_ReturnType Mcu_InitRamSection(Mcu_RamSectionType RamSection
  *                   The clock configuration parameters are provided via the configuration structure.
  * @note             [SWS_MCU_00152/00248/00226/00155/00137/00139/00210]
  */
-MCU_TEXT_SECTION Std_ReturnType Mcu_InitClock(Mcu_ClockType ClockSetting)
-{
-    Std_ReturnType CheckStatus;
-    uint8          u8CoreId = GET_CPU_ID();
+MCU_TEXT_SECTION Std_ReturnType Mcu_InitClock(Mcu_ClockType ClockSetting) {
+  Std_ReturnType CheckStatus;
+  uint8 u8CoreId = GET_CPU_ID();
 
-    if (0U != u8CoreId)
+  if (0U != u8CoreId) {
+  #if (MCU_DEV_ERROR_DETECT == STD_ON)
+    /* PRQA S 2841 ++ #Misra-C:2012 Rule-18.1 Apparent: Dereference of an invalid pointer value.
+     * Reason: GET_CPU_ID will not overflow */
+    if (Mcu_bInitApiStatus[u8CoreId] == MCU_UNINITIALIZED)
+    /* PRQA S 2841 -- */
     {
-#if (MCU_DEV_ERROR_DETECT == STD_ON)
-        /* PRQA S 2841 ++ #Misra-C:2012 Rule-18.1 Apparent: Dereference of an invalid pointer value.
-         * Reason: GET_CPU_ID will not overflow */
-        if (Mcu_bInitApiStatus[u8CoreId] == MCU_UNINITIALIZED)
-        /* PRQA S 2841 -- */
-        {
-            /* Report to DET */
-            (void)Det_ReportError((uint16)MCU_MODULE_ID,
-                                  MCU_INSTANCE_ID,
-                                  MCU_INITCLOCK_ID,
-                                  MCU_E_UNINIT);
-            CheckStatus = E_NOT_OK;
-        }
-        else
-#endif /* (MCU_DEV_ERROR_DETECT == STD_ON) */
-        {
-            CheckStatus = (Std_ReturnType)E_OK;
-        }
-    }
-#if (MCU_DEV_ERROR_DETECT == STD_ON)
-    else
+      /* Report to DET */
+      (void)Det_ReportError((uint16)MCU_MODULE_ID, MCU_INSTANCE_ID, MCU_INITCLOCK_ID, MCU_E_UNINIT);
+      CheckStatus = E_NOT_OK;
+    } else
+  #endif /* (MCU_DEV_ERROR_DETECT == STD_ON) */
     {
-        CheckStatus = E_OK;
-        if (Mcu_bInitApiStatus[u8CoreId] == MCU_UNINITIALIZED)
-        {
-            /* Report to DET */
-            (void)Det_ReportError((uint16)MCU_MODULE_ID,
-                                  MCU_INSTANCE_ID,
-                                  MCU_INITCLOCK_ID,
-                                  MCU_E_UNINIT);
-            CheckStatus = E_NOT_OK;
-        }
-        else
-        {
-            /* ClockSetting shall be within the settings defined in the configuration data structure
-             * [SWS_Mcu_00019] */
-            if (ClockSetting >= Mcu_pConfigPtr->Mcu_u8NoClkConfigs)
-            {
-                /* Error: function parameter out of range */
-                (void)Det_ReportError((uint16)MCU_MODULE_ID,
-                                      MCU_INSTANCE_ID,
-                                      MCU_INITCLOCK_ID,
-                                      MCU_E_PARAM_CLOCK);
-                CheckStatus = (Std_ReturnType)E_NOT_OK;
-            }
-        }
+      CheckStatus = (Std_ReturnType)E_OK;
     }
-
-    if ((CheckStatus == E_OK) && (0U == u8CoreId))
-#else
-    if (0U == u8CoreId)
-#endif /* (MCU_DEV_ERROR_DETECT == STD_ON) */
-    {
-        CheckStatus = Mcu_Hw_InitClock(&(Mcu_pConfigPtr->Mcu_apClockConfig[ClockSetting]));
-
-#if (MCU_DISABLE_DEM_REPORT_ERROR_STATUS == STD_OFF)
-        if ((uint32)STD_ON == Mcu_pConfigPtr->Mcu_pDemConfig->Mcu_E_Clock_FailureCfg.state)
-        {
-            /* [SWS_MCU_00053/00257/00258/00166] */
-            if (E_OK == CheckStatus)
-            {
-                Dem_SetEventStatus(
-                    (Dem_EventIdType)Mcu_pConfigPtr->Mcu_pDemConfig->Mcu_E_Clock_FailureCfg.id,
-                    DEM_EVENT_STATUS_PASSED);
-            }
-            else
-            {
-                Dem_SetEventStatus(
-                    (Dem_EventIdType)Mcu_pConfigPtr->Mcu_pDemConfig->Mcu_E_Clock_FailureCfg.id,
-                    DEM_EVENT_STATUS_FAILED);
-            }
-        }
-#endif /* (MCU_DISABLE_DEM_REPORT_ERROR_STATUS == STD_OFF) */
+  }
+  #if (MCU_DEV_ERROR_DETECT == STD_ON)
+  else {
+    CheckStatus = E_OK;
+    if (Mcu_bInitApiStatus[u8CoreId] == MCU_UNINITIALIZED) {
+      /* Report to DET */
+      (void)Det_ReportError((uint16)MCU_MODULE_ID, MCU_INSTANCE_ID, MCU_INITCLOCK_ID, MCU_E_UNINIT);
+      CheckStatus = E_NOT_OK;
+    } else {
+      /* ClockSetting shall be within the settings defined in the configuration data structure
+       * [SWS_Mcu_00019] */
+      if (ClockSetting >= Mcu_pConfigPtr->Mcu_u8NoClkConfigs) {
+        /* Error: function parameter out of range */
+        (void)Det_ReportError((uint16)MCU_MODULE_ID, MCU_INSTANCE_ID, MCU_INITCLOCK_ID, MCU_E_PARAM_CLOCK);
+        CheckStatus = (Std_ReturnType)E_NOT_OK;
+      }
     }
+  }
 
-    if (E_OK == CheckStatus)
-    {
-#if ((MCU_INIT_CLOCK == STD_ON) && (MCU_ENABLE_CMU == STD_ON))
-        /* PRQA S 2842 ++ #Misra-C:2012 Rule-18.1 Apparent: Dereference of an invalid pointer value.
-         * Reason: GET_CPU_ID will not overflow */
-        Mcu_u8ClockSetting[u8CoreId] = ClockSetting;
-        /* PRQA S 2842 -- */
-#endif
+  if ((CheckStatus == E_OK) && (0U == u8CoreId))
+  #else
+  if (0U == u8CoreId)
+  #endif /* (MCU_DEV_ERROR_DETECT == STD_ON) */
+  {
+    CheckStatus = Mcu_Hw_InitClock(&(Mcu_pConfigPtr->Mcu_apClockConfig[ClockSetting]));
+
+  #if (MCU_DISABLE_DEM_REPORT_ERROR_STATUS == STD_OFF)
+    if ((uint32)STD_ON == Mcu_pConfigPtr->Mcu_pDemConfig->Mcu_E_Clock_FailureCfg.state) {
+      /* [SWS_MCU_00053/00257/00258/00166] */
+      if (E_OK == CheckStatus) {
+        Dem_SetEventStatus((Dem_EventIdType)Mcu_pConfigPtr->Mcu_pDemConfig->Mcu_E_Clock_FailureCfg.id, DEM_EVENT_STATUS_PASSED);
+      } else {
+        Dem_SetEventStatus((Dem_EventIdType)Mcu_pConfigPtr->Mcu_pDemConfig->Mcu_E_Clock_FailureCfg.id, DEM_EVENT_STATUS_FAILED);
+      }
     }
+  #endif /* (MCU_DISABLE_DEM_REPORT_ERROR_STATUS == STD_OFF) */
+  }
 
-    return CheckStatus;
+  if (E_OK == CheckStatus) {
+  #if ((MCU_INIT_CLOCK == STD_ON) && (MCU_ENABLE_CMU == STD_ON))
+    /* PRQA S 2842 ++ #Misra-C:2012 Rule-18.1 Apparent: Dereference of an invalid pointer value.
+     * Reason: GET_CPU_ID will not overflow */
+    Mcu_u8ClockSetting[u8CoreId] = ClockSetting;
+      /* PRQA S 2842 -- */
+  #endif
+  }
+
+  return CheckStatus;
 }
 #endif /* (MCU_INIT_CLOCK == STD_ON) */
 
@@ -663,53 +637,38 @@ MCU_TEXT_SECTION void Mcu_DisableCmu(void)
  * @note   [SWS_MCU_00156/00142/00205]
  *         PLL is actived when MCU_InitClock is called actually.
  */
-MCU_TEXT_SECTION Std_ReturnType Mcu_DistributePllClock(void)
-{
-    /* Return variable */
-    Std_ReturnType CheckStatus = E_OK;
-    uint8          u8CoreId    = GET_CPU_ID();
+MCU_TEXT_SECTION Std_ReturnType Mcu_DistributePllClock(void) {
+  /* Return variable */
+  Std_ReturnType CheckStatus = E_OK;
+  uint8 u8CoreId = GET_CPU_ID();
 
-    if (0U != u8CoreId)
+  if (0U != u8CoreId) {
+    CheckStatus = (Std_ReturnType)E_NOT_OK;
+    /* Report to DET */
+  #if (MCU_DEV_ERROR_DETECT == STD_ON)
+    (void)Det_ReportError((uint16)MCU_MODULE_ID, MCU_INSTANCE_ID, MCU_DISTRIBUTEPLLCLOCK_ID, MCU_E_CORE_MISMATCH);
+  #endif /* MCU_DEV_ERROR_DETECT == STD_ON */
+  }
+  #if (MCU_DEV_ERROR_DETECT == STD_ON)
+  else {
+    if (Mcu_bInitApiStatus[u8CoreId] == MCU_UNINITIALIZED) {
+      (void)Det_ReportError((uint16)MCU_MODULE_ID, MCU_INSTANCE_ID, MCU_DISTRIBUTEPLLCLOCK_ID, MCU_E_UNINIT);
+      CheckStatus = E_NOT_OK;
+    } else
+  #endif
     {
-        CheckStatus = (Std_ReturnType)E_NOT_OK;
-        /* Report to DET */
-#if (MCU_DEV_ERROR_DETECT == STD_ON)
-        (void)Det_ReportError((uint16)MCU_MODULE_ID,
-                              MCU_INSTANCE_ID,
-                              MCU_DISTRIBUTEPLLCLOCK_ID,
-                              MCU_E_CORE_MISMATCH);
-#endif /* MCU_DEV_ERROR_DETECT == STD_ON */
+      /* [SWS_MCU_00122] */
+      if (Mcu_GetPllStatus() != MCU_PLL_LOCKED) {
+        CheckStatus = E_NOT_OK;
+  #if (MCU_DEV_ERROR_DETECT == STD_ON)
+        (void)Det_ReportError((uint16)MCU_MODULE_ID, MCU_INSTANCE_ID, MCU_DISTRIBUTEPLLCLOCK_ID, MCU_E_PLL_NOT_LOCKED);
+  #endif /* (MCU_DEV_ERROR_DETECT == STD_ON) */
+      }
     }
-#if (MCU_DEV_ERROR_DETECT == STD_ON)
-    else
-    {
-        if (Mcu_bInitApiStatus[u8CoreId] == MCU_UNINITIALIZED)
-        {
-            (void)Det_ReportError((uint16)MCU_MODULE_ID,
-                                  MCU_INSTANCE_ID,
-                                  MCU_DISTRIBUTEPLLCLOCK_ID,
-                                  MCU_E_UNINIT);
-            CheckStatus = E_NOT_OK;
-        }
-        else
-#endif
-        {
-            /* [SWS_MCU_00122] */
-            if (Mcu_GetPllStatus() != MCU_PLL_LOCKED)
-            {
-                CheckStatus = E_NOT_OK;
-#if (MCU_DEV_ERROR_DETECT == STD_ON)
-                (void)Det_ReportError((uint16)MCU_MODULE_ID,
-                                      MCU_INSTANCE_ID,
-                                      MCU_DISTRIBUTEPLLCLOCK_ID,
-                                      MCU_E_PLL_NOT_LOCKED);
-#endif /* (MCU_DEV_ERROR_DETECT == STD_ON) */
-            }
-        }
-#if (MCU_DEV_ERROR_DETECT == STD_ON)
-    }
-#endif /* (MCU_DEV_ERROR_DETECT == STD_ON) */
-    return CheckStatus;
+  #if (MCU_DEV_ERROR_DETECT == STD_ON)
+  }
+  #endif /* (MCU_DEV_ERROR_DETECT == STD_ON) */
+  return CheckStatus;
 }
 #endif /* (MCU_NO_PLL == STD_OFF) */
 
@@ -719,32 +678,29 @@ MCU_TEXT_SECTION Std_ReturnType Mcu_DistributePllClock(void)
  * @return           Mcu_PllStatusType PLL Status
  * @note             [SWS_MCU_00230/00157/00008/00132/00206]
  */
-MCU_TEXT_SECTION Mcu_PllStatusType Mcu_GetPllStatus(void)
-{
-    /* The function Mcu_GetPllStatus shall also return
-       MCU_PLL_STATUS_UNDEFINED if McuNoPll is set to TRUE  */
-    Mcu_PllStatusType ePllStatus = MCU_PLL_STATUS_UNDEFINED;
+MCU_TEXT_SECTION Mcu_PllStatusType Mcu_GetPllStatus(void) {
+  /* The function Mcu_GetPllStatus shall also return
+     MCU_PLL_STATUS_UNDEFINED if McuNoPll is set to TRUE  */
+  Mcu_PllStatusType ePllStatus = MCU_PLL_STATUS_UNDEFINED;
 
 #if (MCU_DEV_ERROR_DETECT == STD_ON)
-    uint8 u8CoreId = GET_CPU_ID();
+  uint8 u8CoreId = GET_CPU_ID();
 
-    /* Mcu_GetPllStatus shall return MCU_PLL_STATUS_UNDEFINED
-       if this function is called prior to calling of the functionMcu_Init. */
-    if (Mcu_bInitApiStatus[u8CoreId] == MCU_UNINITIALIZED)
-    {
-        /* Report to DET */
-        (void)Det_ReportError((uint16)MCU_MODULE_ID, MCU_INSTANCE_ID, MCU_GETPLLSTATUS_ID, MCU_E_UNINIT);
-    }
-    else
+  /* Mcu_GetPllStatus shall return MCU_PLL_STATUS_UNDEFINED
+     if this function is called prior to calling of the functionMcu_Init. */
+  if (Mcu_bInitApiStatus[u8CoreId] == MCU_UNINITIALIZED) {
+    /* Report to DET */
+    (void)Det_ReportError((uint16)MCU_MODULE_ID, MCU_INSTANCE_ID, MCU_GETPLLSTATUS_ID, MCU_E_UNINIT);
+  } else
 #endif
-    {
+  {
 #if (MCU_NO_PLL == STD_OFF)
-        /* get pll lock status from SCG */
-        ePllStatus = Mcu_Hw_ScgGetPLLStatus();
+    /* get pll lock status from SCG */
+    ePllStatus = Mcu_Hw_ScgGetPLLStatus();
 #endif /* (MCU_NO_PLL == STD_OFF) */
-    }
+  }
 
-    return ePllStatus;
+  return ePllStatus;
 }
 
 /**

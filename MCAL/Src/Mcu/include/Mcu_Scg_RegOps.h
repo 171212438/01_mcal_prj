@@ -818,9 +818,8 @@ LOCAL_INLINE void SCG_HWA_DisableFircClockMonitor(SCG_Type *pScgReg)
  * @param pScgReg SCG instance handler
  * @param u32CfgValue configured register value
  */
-LOCAL_INLINE void SCG_HWA_SetFircCfg(SCG_Type *pScgReg, uint32 u32CfgValue)
-{
-    pScgReg->FIRCCFG = u32CfgValue;
+LOCAL_INLINE void SCG_HWA_SetFircCfg(SCG_Type *pScgReg, uint32 u32CfgValue) {
+  pScgReg->FIRCCFG = u32CfgValue;
 }
 
 /**
@@ -1475,9 +1474,8 @@ LOCAL_INLINE uint32 SCG_HWA_GetCSR(SCG_Type *pScg)
  * @param pScgReg SCG instance handler
  * @return uint8. system clock source.
  */
-LOCAL_INLINE uint8 SCG_HWA_GetSysClkSrc(const SCG_Type *pScgReg)
-{
-    return (uint8)((pScgReg->CSR & (uint32)SCG_CSR_SCS_MASK) >> SCG_CSR_SCS_SHIFT);
+LOCAL_INLINE uint8 SCG_HWA_GetSysClkSrc(const SCG_Type *pScgReg) {
+  return (uint8)((pScgReg->CSR & (uint32)SCG_CSR_SCS_MASK) >> SCG_CSR_SCS_SHIFT);
 }
 
 /**

@@ -632,105 +632,89 @@ MCU_TEXT_SECTION SCG_StatusType SCG_SetSIRC32K(const SCG_Sirc32kType *pSirc32kCo
  * @return FIRC status. FIRCwould wait for FIRC valid in while loop within pre-dinfined limited time
  *         to check the FIRC valid or not. If FIRC still not valid,  it would return fail.
  */
-MCU_TEXT_SECTION SCG_StatusType SCG_SetFIRC(const SCG_FircType *pFircConfig)
-{
-    SCG_StatusType eStatus = SCG_STATUS_SUCCESS;
-    uint32         u32Temp;
+MCU_TEXT_SECTION SCG_StatusType SCG_SetFIRC(const SCG_FircType *pFircConfig) {
+  SCG_StatusType eStatus = SCG_STATUS_SUCCESS;
+  uint32 u32Temp;
 
-    /* Unlock FIRC CSR register */
-    SCG_HWA_UnlockFircCsrReg(s_apScgBase[0]);
+  /* Unlock FIRC CSR register */
+  SCG_HWA_UnlockFircCsrReg(s_apScgBase[0]);
 
-    /*            Set FIRCCSR           */
-    if ((boolean)TRUE == pFircConfig->bEnable)
-    {
-        /* Configure FIRCCFG register */
-        SCG_HWA_SetFircCfg(s_apScgBase[0], SCG_FIRCCFG_CLKEN(3U));
+  /*            Set FIRCCSR           */
+  if ((boolean)TRUE == pFircConfig->bEnable) {
+    /* Configure FIRCCFG register */
+    SCG_HWA_SetFircCfg(s_apScgBase[0], SCG_FIRCCFG_CLKEN(3U));
 
-        /* Clear CSR register including TRUP TREN STEN and ERR(w1c) before setting SIRCTCFG  */
-        u32Temp = SCG_HWA_GetFircCsr(s_apScgBase[0]);
-        u32Temp &= (~(uint32)(SCG_FIRCCSR_TRUP_MASK | SCG_FIRCCSR_TREN_MASK | SCG_FIRCCSR_STEN_MASK));
-        SCG_HWA_SetFircCsr(s_apScgBase[0], (u32Temp | SCG_FIRCCSR_ERR_MASK));
+    /* Clear CSR register including TRUP TREN STEN and ERR(w1c) before setting SIRCTCFG  */
+    u32Temp = SCG_HWA_GetFircCsr(s_apScgBase[0]);
+    u32Temp &= (~(uint32)(SCG_FIRCCSR_TRUP_MASK | SCG_FIRCCSR_TREN_MASK | SCG_FIRCCSR_STEN_MASK));
+    SCG_HWA_SetFircCsr(s_apScgBase[0], (u32Temp | SCG_FIRCCSR_ERR_MASK));
 
-        /*   For clock autotrim, set TREN to True together with TRUP to True   */
-        /* PRQA S 2985 ++ #Misra-C:2012 Rule-2.2 There shall be no dead code
-         * Reason: Macros are needed to avoid accidental value writing to the register */
-        u32Temp = (uint32)(SCG_FIRCTCFG_TRIMSRC(pFircConfig->u8TrimSrc) |
+    /*   For clock autotrim, set TREN to True together with TRUP to True   */
+    /* PRQA S 2985 ++ #Misra-C:2012 Rule-2.2 There shall be no dead code
+     * Reason: Macros are needed to avoid accidental value writing to the register */
+    u32Temp = (uint32)(SCG_FIRCTCFG_TRIMSRC(pFircConfig->u8TrimSrc) |
 #if (MCU_CFG_SCG_FIRC_AUTOTRIM_CTRL_SUPPORT == STD_ON)
-                           SCG_FIRCTCFG_SAMPLE(0U) | SCG_FIRCTCFG_DELAY(0U) |
+                       SCG_FIRCTCFG_SAMPLE(0U) | SCG_FIRCTCFG_DELAY(0U) |
 #endif /* MCU_CFG_SCG_FIRC_AUTOTRIM_CTRL_SUPPORT == STD_ON */
-                           SCG_FIRCTCFG_TRIMDIV(pFircConfig->u16TrimDiv));
-        /* PRQA S 2985 -- */
-        SCG_HWA_SetFircTcfg(s_apScgBase[0], u32Temp);
+                       SCG_FIRCTCFG_TRIMDIV(pFircConfig->u16TrimDiv));
+    /* PRQA S 2985 -- */
+    SCG_HWA_SetFircTcfg(s_apScgBase[0], u32Temp);
 
-        /* TRUP, TREN, STEN are cleared before, configure TRUP and EN together with TREN setting */
-        u32Temp = (uint32)(SCG_FIRCCSR_TRUP(pFircConfig->bTrEn) |
-                           SCG_FIRCCSR_TREN(pFircConfig->bTrEn) |
-                           SCG_FIRCCSR_STEN(pFircConfig->bSten) | SCG_FIRCCSR_EN(1U));
-        SCG_HWA_SetFircCsr(s_apScgBase[0], u32Temp);
-        /* Wait FIRC clock stable */
-        eStatus = SCG_WaitFircClockStable((boolean)TRUE);
+    /* TRUP, TREN, STEN are cleared before, configure TRUP and EN together with TREN setting */
+    u32Temp = (uint32)(SCG_FIRCCSR_TRUP(pFircConfig->bTrEn) | SCG_FIRCCSR_TREN(pFircConfig->bTrEn) | SCG_FIRCCSR_STEN(pFircConfig->bSten) | SCG_FIRCCSR_EN(1U));
+    SCG_HWA_SetFircCsr(s_apScgBase[0], u32Temp);
+    /* Wait FIRC clock stable */
+    eStatus = SCG_WaitFircClockStable((boolean)TRUE);
 
-        if (eStatus == SCG_STATUS_SUCCESS)
-        {
-            if ((boolean)TRUE == pFircConfig->bCm)
-            {
-                SCG_HWA_EnableFircClockMonitor(s_apScgBase[0]);
-            }
-            else
-            {
-                SCG_HWA_DisableFircClockMonitor(s_apScgBase[0]);
-            }
+    if (eStatus == SCG_STATUS_SUCCESS) {
+      if ((boolean)TRUE == pFircConfig->bCm) {
+        SCG_HWA_EnableFircClockMonitor(s_apScgBase[0]);
+      } else {
+        SCG_HWA_DisableFircClockMonitor(s_apScgBase[0]);
+      }
 
-            /* Configure FIRC DIV register */
-            /*Disable DIVEN first*/
-            SCG_HWA_DisableFircDiv(s_apScgBase[0]);
-            /*Wait ack to be clear. [FMR_MCU_0003] */
-            u32Temp = DIV_STABILIZATION_TIMEOUT;
-            while (((boolean)FALSE == SCG_HWA_GetFircDivNoAck(s_apScgBase[0])) && (u32Temp > 0U))
-            {
-                u32Temp--;
-            }
+      /* Configure FIRC DIV register */
+      /*Disable DIVEN first*/
+      SCG_HWA_DisableFircDiv(s_apScgBase[0]);
+      /*Wait ack to be clear. [FMR_MCU_0003] */
+      u32Temp = DIV_STABILIZATION_TIMEOUT;
+      while (((boolean)FALSE == SCG_HWA_GetFircDivNoAck(s_apScgBase[0])) && (u32Temp > 0U)) {
+        u32Temp--;
+      }
 
-            if (0U == u32Temp)
-            {
-                eStatus = SCG_STATUS_TIMEOUT;
-            }
-            else
-            {
-                /* clang-format off */
-                u32Temp = (uint32)((((uint32)pFircConfig->eDivH) & SCG_FIRCDIV_DIVH_MASK) |
-                                   (((uint32)pFircConfig->eDivM << SCG_FIRCDIV_DIVM_SHIFT) & SCG_FIRCDIV_DIVM_MASK) |
-                                   (((uint32)pFircConfig->eDivL << SCG_FIRCDIV_DIVL_SHIFT) & SCG_FIRCDIV_DIVL_MASK));
-                /* clang-format on */
-                /* Set DIV value */
-                SCG_HWA_SetFircDiv(s_apScgBase[0], u32Temp);
-                /* Enable DIVEN */
-                SCG_HWA_EnableFircDiv(s_apScgBase[0]);
-                /*Wait ack to be set. [FMR_MCU_0003] */
-                u32Temp = DIV_STABILIZATION_TIMEOUT;
-                while (((boolean)FALSE == SCG_HWA_GetFircDivAck(s_apScgBase[0])) && (u32Temp > 0U))
-                {
-                    u32Temp--;
-                }
-                if (0U == u32Temp)
-                {
-                    eStatus = SCG_STATUS_TIMEOUT;
-                }
-            }
+      if (0U == u32Temp) {
+        eStatus = SCG_STATUS_TIMEOUT;
+      } else {
+        /* clang-format off */
+        u32Temp = (uint32)((((uint32)pFircConfig->eDivH) & SCG_FIRCDIV_DIVH_MASK) |
+                            (((uint32)pFircConfig->eDivM << SCG_FIRCDIV_DIVM_SHIFT) & SCG_FIRCDIV_DIVM_MASK) |
+                            (((uint32)pFircConfig->eDivL << SCG_FIRCDIV_DIVL_SHIFT) & SCG_FIRCDIV_DIVL_MASK));
+        /* clang-format on */
+        /* Set DIV value */
+        SCG_HWA_SetFircDiv(s_apScgBase[0], u32Temp);
+        /* Enable DIVEN */
+        SCG_HWA_EnableFircDiv(s_apScgBase[0]);
+        /*Wait ack to be set. [FMR_MCU_0003] */
+        u32Temp = DIV_STABILIZATION_TIMEOUT;
+        while (((boolean)FALSE == SCG_HWA_GetFircDivAck(s_apScgBase[0])) && (u32Temp > 0U)) {
+          u32Temp--;
         }
+        if (0U == u32Temp) {
+          eStatus = SCG_STATUS_TIMEOUT;
+        }
+      }
     }
-    else
-    {
-        SCG_HWA_DisableFirc(s_apScgBase[0]);
-    }
+  } else {
+    SCG_HWA_DisableFirc(s_apScgBase[0]);  /* Disable FIRC */
+  }
 
-    /* Lock FIRC CSR register */
-    SCG_HWA_LockFircCsrReg(s_apScgBase[0]);
+  /* Lock FIRC CSR register */
+  SCG_HWA_LockFircCsrReg(s_apScgBase[0]);
 
-    /* Save clock error notify */
-    SCG_FircClockErrorNotify = pFircConfig->pNotify;
+  /* Save clock error notify */
+  SCG_FircClockErrorNotify = pFircConfig->pNotify;
 
-    return eStatus;
+  return eStatus;
 }
 
 /**
@@ -1238,98 +1222,77 @@ MCU_TEXT_SECTION SCG_StatusType SCG_SetClkCtrl(const SCG_ClockCtrlType *pSysClkC
  * @param eClock: target clock source user want to switch.
  * @return Switch clock source status. This function check if the clock source is in proper range.
  */
-MCU_TEXT_SECTION SCG_StatusType SCG_SwitchClkCtrlSrc(SCG_ClockSrcType eClock)
-{
-    SCG_StatusType   eStatus = SCG_STATUS_SUCCESS;
-    SCG_ClockSrcType eSysClkSrc;
-    uint32           u32Temp;
-    uint32           u32TempReg;
+MCU_TEXT_SECTION SCG_StatusType SCG_SwitchClkCtrlSrc(SCG_ClockSrcType eClock) {
+  SCG_StatusType eStatus = SCG_STATUS_SUCCESS;
+  SCG_ClockSrcType eSysClkSrc;
+  uint32 u32Temp;
+  uint32 u32TempReg;
 
-    switch (eClock)
-    {
-        case SCG_CLOCK_SRC_FOSC:
-            if ((boolean)FALSE == SCG_HWA_GetFoscValid(s_apScgBase[0]))
-            {
-                eStatus = SCG_STATUS_PARAM_INVALID;
-            }
-            break;
-        case SCG_CLOCK_SRC_FIRC:
-            if ((boolean)FALSE == SCG_HWA_GetFircValid(s_apScgBase[0]))
-            {
-                eStatus = SCG_STATUS_PARAM_INVALID;
-            }
-            break;
-        case SCG_CLOCK_SRC_PLL0:
-            if (((boolean)FALSE == SCG_HWA_GetPll0Valid(s_apScgBase[0])) ||
-                ((boolean)FALSE == SCG_HWA_GetPll0Locked(s_apScgBase[0])))
-            {
-                eStatus = SCG_STATUS_PARAM_INVALID;
-            }
-            break;
+  switch (eClock) {
+    case SCG_CLOCK_SRC_FOSC:
+      if ((boolean)FALSE == SCG_HWA_GetFoscValid(s_apScgBase[0])) {
+        eStatus = SCG_STATUS_PARAM_INVALID;
+      }
+      break;
+    case SCG_CLOCK_SRC_FIRC:
+      if ((boolean)FALSE == SCG_HWA_GetFircValid(s_apScgBase[0])) {
+        eStatus = SCG_STATUS_PARAM_INVALID;
+      }
+      break;
+    case SCG_CLOCK_SRC_PLL0:
+      if (((boolean)FALSE == SCG_HWA_GetPll0Valid(s_apScgBase[0])) || ((boolean)FALSE == SCG_HWA_GetPll0Locked(s_apScgBase[0]))) {
+        eStatus = SCG_STATUS_PARAM_INVALID;
+      }
+      break;
 #if (MCU_CFG_SCG_SYSCLK_SIRC_SUPPORT == STD_ON)
-        case SCG_CLOCK_SRC_SIRC:
-            if ((boolean)FALSE == SCG_HWA_GetSircValid(s_apScgBase[0]))
-            {
-                eStatus = SCG_STATUS_PARAM_INVALID;
-            }
-            break;
+    case SCG_CLOCK_SRC_SIRC:
+      if ((boolean)FALSE == SCG_HWA_GetSircValid(s_apScgBase[0])) {
+        eStatus = SCG_STATUS_PARAM_INVALID;
+      }
+      break;
 #endif /* ( MCU_CFG_SCG_SYSCLK_SIRC_SUPPORT == STD_ON ) */
-        default:
-            eStatus = SCG_STATUS_PARAM_INVALID;
-            break;
+    default:
+      eStatus = SCG_STATUS_PARAM_INVALID;
+      break;
+  }
+
+  if (SCG_STATUS_SUCCESS == eStatus) {
+    /* This part of code is based on target clock source is FIRC */
+    eSysClkSrc = (SCG_ClockSrcType)SCG_HWA_GetSysClkSrc(s_apScgBase[0]);
+    if (SCG_CLOCK_SRC_PLL0 != eSysClkSrc) {
+      /* system clock source is FOSC/SIRC/FIRC, switch the clock source from a slow clock to a
+         fast clock need change clock divider first, than switch system clock to FIRC(Set CCR reg).*/
+      /* divider here is not user configuration,divcore=1, divbus=2, divslow=4
+         just for prevent core/bus/slow clock from over run.  */
+      u32TempReg = SCG_HWA_GetCCR(s_apScgBase[0]);
+      u32TempReg &= ~(uint32)(SCG_CCR_SCS_MASK | SCG_CCR_DIVCORE_MASK | SCG_CCR_DIVBUS_MASK | SCG_CCR_DIVSLOW_MASK);
+      /* PRQA S 2985 ++ #Misra-C:2012 Rule-2.2 This operation is redundant. The value of the
+       * result is always that of the left-hand operand. REASON: Code is need here. */
+      u32TempReg |= (uint32)((uint32)SCG_CCR_SCS(eClock) | (uint32)SCG_CCR_DIVCORE(SCG_CLOCK_DIV_BY1) | (uint32)SCG_CCR_DIVBUS(SCG_CLOCK_DIV_BY2) | (uint32)SCG_CCR_DIVSLOW(SCG_CLOCK_DIV_BY4));
+      /* PRQA S 2985 -- */
+      SCG_HWA_SetCCR(s_apScgBase[0], u32TempReg);
+    } else {
+      /* To switch the clock source from a fast clock to a slow clock,
+         need switch clock source first,prevent core/bus/slow clock from over run.*/
+      /* Switch system clock */
+      SCG_HWA_SwitchSystemClock(s_apScgBase[0], (uint8)eClock);
     }
 
-    if (SCG_STATUS_SUCCESS == eStatus)
-    {
-        /* This part of code is based on target clock source is FIRC */
-        eSysClkSrc = (SCG_ClockSrcType)SCG_HWA_GetSysClkSrc(s_apScgBase[0]);
-        if (SCG_CLOCK_SRC_PLL0 != eSysClkSrc)
-        {
-            /* system clock source is FOSC/SIRC/FIRC, switch the clock source from a slow clock to a
-               fast clock need change clock divider first, than switch system clock to FIRC(Set CCR reg).*/
-            /* divider here is not user configuration,divcore=1, divbus=2, divslow=4
-               just for prevent core/bus/slow clock from over run.  */
-            u32TempReg = SCG_HWA_GetCCR(s_apScgBase[0]);
-            u32TempReg &= ~(uint32)(SCG_CCR_SCS_MASK | SCG_CCR_DIVCORE_MASK | SCG_CCR_DIVBUS_MASK |
-                                    SCG_CCR_DIVSLOW_MASK);
-            /* PRQA S 2985 ++ #Misra-C:2012 Rule-2.2 This operation is redundant. The value of the
-             * result is always that of the left-hand operand. REASON: Code is need here. */
-            u32TempReg |= (uint32)((uint32)SCG_CCR_SCS(eClock) |
-                                   (uint32)SCG_CCR_DIVCORE(SCG_CLOCK_DIV_BY1) |
-                                   (uint32)SCG_CCR_DIVBUS(SCG_CLOCK_DIV_BY2) |
-                                   (uint32)SCG_CCR_DIVSLOW(SCG_CLOCK_DIV_BY4));
-            /* PRQA S 2985 -- */
-            SCG_HWA_SetCCR(s_apScgBase[0], u32TempReg);
-        }
-        else
-        {
-            /* To switch the clock source from a fast clock to a slow clock,
-               need switch clock source first,prevent core/bus/slow clock from over run.*/
-            /* Switch system clock */
-            SCG_HWA_SwitchSystemClock(s_apScgBase[0], (uint8)eClock);
-        }
-
-        u32Temp = SCG_CLKSRC_STABILIZATION_TIMEOUT;
-        while (((boolean)FALSE == SCG_HWA_GetSysClkUPRD(s_apScgBase[0])) && (u32Temp > 0U))
-        {
-            u32Temp--;
-        }
-        /*   Time out, clock select failed     */
-        if (0U == u32Temp)
-        {
-            eStatus = SCG_STATUS_TIMEOUT;
-        }
-        else if (SCG_HWA_GetSysClkSrc(s_apScgBase[0]) != (uint8)eClock)
-        {
-            eStatus = SCG_STATUS_CLKSEL_ERROR;
-        }
-        else
-        {
-            /* do nothing */
-        }
+    u32Temp = SCG_CLKSRC_STABILIZATION_TIMEOUT;
+    while (((boolean)FALSE == SCG_HWA_GetSysClkUPRD(s_apScgBase[0])) && (u32Temp > 0U)) {
+      u32Temp--;
     }
+    /*   Time out, clock select failed     */
+    if (0U == u32Temp) {
+      eStatus = SCG_STATUS_TIMEOUT;
+    } else if (SCG_HWA_GetSysClkSrc(s_apScgBase[0]) != (uint8)eClock) {
+      eStatus = SCG_STATUS_CLKSEL_ERROR;
+    } else {
+      /* do nothing */
+    }
+  }
 
-    return eStatus;
+  return eStatus;
 }
 
 /**
@@ -1470,13 +1433,12 @@ MCU_TEXT_SECTION SCG_Cmu4ClkSrcType SCG_GetCMU4ClockSrc(void)
  *
  * @return System clock source type
  */
-MCU_TEXT_SECTION SCG_ClockSrcType SCG_GetSysClockSrc(void)
-{
-    /* PRQA S 4342 ++ #Misra-C:2012 Rule-10.5 The value of an expression should not be cast to an
-     * inappropriate essential type Reason: No problem doing this as the value is within range of
-     * the cast type. */
-    return (SCG_ClockSrcType)SCG_HWA_GetSysClkSrc(s_apScgBase[0]);
-    /* PRQA S 4342-- */
+MCU_TEXT_SECTION SCG_ClockSrcType SCG_GetSysClockSrc(void) {
+  /* PRQA S 4342 ++ #Misra-C:2012 Rule-10.5 The value of an expression should not be cast to an
+   * inappropriate essential type Reason: No problem doing this as the value is within range of
+   * the cast type. */
+  return (SCG_ClockSrcType)SCG_HWA_GetSysClkSrc(s_apScgBase[0]);
+  /* PRQA S 4342-- */
 }
 
 /**

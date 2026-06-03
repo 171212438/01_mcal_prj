@@ -73,9 +73,8 @@ extern "C"{
  * @param pGpio Gpio instance
  * @param u8Pin Pin number
  */
-PORT_TEXT_SECTION LOCAL_INLINE void GPIO_HWA_SetPinOutput(GPIO_Type *pGpio, uint8 u8Pin)
-{
-    pGpio->PSOR = (uint32)1 << u8Pin;
+PORT_TEXT_SECTION LOCAL_INLINE void GPIO_HWA_SetPinOutput(GPIO_Type *pGpio, uint8 u8Pin) {
+  pGpio->PSOR = (uint32)1 << u8Pin;
 }
 
 /**
@@ -84,9 +83,8 @@ PORT_TEXT_SECTION LOCAL_INLINE void GPIO_HWA_SetPinOutput(GPIO_Type *pGpio, uint
  * @param pGpio Gpio instance
  * @param u8Pin Pin number
  */
-PORT_TEXT_SECTION LOCAL_INLINE void GPIO_HWA_ClearPinOutput(GPIO_Type *pGpio, uint8 u8Pin)
-{
-    pGpio->PCOR = (uint32)1 << u8Pin;
+PORT_TEXT_SECTION LOCAL_INLINE void GPIO_HWA_ClearPinOutput(GPIO_Type *pGpio, uint8 u8Pin) {
+  pGpio->PCOR = (uint32)1 << u8Pin;
 }
 
 
@@ -131,9 +129,8 @@ PORT_TEXT_SECTION LOCAL_INLINE void GPIO_HWA_SetPinDirection(GPIO_Type *pGpio, u
  * @param pGpio Gpio instance
  * @param u8Pin Pin number
  */
-PORT_TEXT_SECTION LOCAL_INLINE void PORT_HWA_ClearPinInputDisable(GPIO_Type *pGpio, uint8 u8Pin)
-{
-    pGpio->PIDR &= ~((uint32)1 << u8Pin);
+PORT_TEXT_SECTION LOCAL_INLINE void PORT_HWA_ClearPinInputDisable(GPIO_Type *pGpio, uint8 u8Pin) {
+  pGpio->PIDR &= ~((uint32)1 << u8Pin);
 }
 
 #define PORT_STOP_SEC_CODE

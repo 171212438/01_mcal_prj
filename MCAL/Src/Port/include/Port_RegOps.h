@@ -73,9 +73,8 @@ extern "C"{
  * @param u8Pin Pin number
  * @param u32PcrReg Pin PCR register value
  */
-PORT_TEXT_SECTION LOCAL_INLINE void PORT_HWA_ConfigPin(PORT_Type *pPort, uint8 u8Pin, uint32 u32PcrReg)
-{
-    pPort->PCR[u8Pin] = u32PcrReg;
+PORT_TEXT_SECTION LOCAL_INLINE void PORT_HWA_ConfigPin(PORT_Type *pPort, uint8 u8Pin, uint32 u32PcrReg) {
+  pPort->PCR[u8Pin] = u32PcrReg;
 }
 
 /**
@@ -85,9 +84,8 @@ PORT_TEXT_SECTION LOCAL_INLINE void PORT_HWA_ConfigPin(PORT_Type *pPort, uint8 u
  * @param u8Pin Pin number
  * @param u32PcrReg Pin PCR register value
  */
-PORT_TEXT_SECTION LOCAL_INLINE void PORT_HWA_ClearIrqFlag(PORT_Type *pPort, uint8 u8Pin)
-{
-    pPort->PCR[u8Pin] |= (uint32) PORT_PCR_ISF_MASK;
+PORT_TEXT_SECTION LOCAL_INLINE void PORT_HWA_ClearIrqFlag(PORT_Type *pPort, uint8 u8Pin) {
+  pPort->PCR[u8Pin] |= (uint32)PORT_PCR_ISF_MASK;
 }
 
 
@@ -97,9 +95,8 @@ PORT_TEXT_SECTION LOCAL_INLINE void PORT_HWA_ClearIrqFlag(PORT_Type *pPort, uint
  * @param pPort Port instance
  * @param u8Pin Pin number
  */
-PORT_TEXT_SECTION LOCAL_INLINE uint32 PORT_HWA_ReadPcrValue(const PORT_Type *pPort, uint8 u8Pin)
-{
-    return pPort->PCR[u8Pin];
+PORT_TEXT_SECTION LOCAL_INLINE uint32 PORT_HWA_ReadPcrValue(const PORT_Type *pPort, uint8 u8Pin) {
+  return pPort->PCR[u8Pin];
 }
 
 /**
@@ -109,16 +106,12 @@ PORT_TEXT_SECTION LOCAL_INLINE uint32 PORT_HWA_ReadPcrValue(const PORT_Type *pPo
  * @param u8Pin Pin number
  * @param u8PeValue Pin PE configuration value(1/0)
  */
-PORT_TEXT_SECTION LOCAL_INLINE void PORT_HWA_SetPinPullEnable(PORT_Type *pPort, uint8 u8Pin, uint8 u8PeValue)
-{
-    if (u8PeValue == (uint8)STD_ON)
-    {
-        pPort->PCR[u8Pin] |= (uint32) PORT_PCR_PE_MASK;
-    }
-    else
-    {
-        pPort->PCR[u8Pin] &= ~ (uint32) PORT_PCR_PE_MASK;
-    }
+PORT_TEXT_SECTION LOCAL_INLINE void PORT_HWA_SetPinPullEnable(PORT_Type *pPort, uint8 u8Pin, uint8 u8PeValue) {
+  if (u8PeValue == (uint8)STD_ON) {
+    pPort->PCR[u8Pin] |= (uint32)PORT_PCR_PE_MASK;
+  } else {
+    pPort->PCR[u8Pin] &= ~(uint32)PORT_PCR_PE_MASK;
+  }
 }
 
 /**
@@ -128,16 +121,12 @@ PORT_TEXT_SECTION LOCAL_INLINE void PORT_HWA_SetPinPullEnable(PORT_Type *pPort, 
  * @param u8Pin Pin number
  * @param u8PsValue Pin PS configuration value(1/0)
  */
-PORT_TEXT_SECTION LOCAL_INLINE void PORT_HWA_SetPinPullMode(PORT_Type *pPort, uint8 u8Pin, uint8 u8PsValue)
-{
-    if (u8PsValue == (uint8)STD_ON)
-    {
-        pPort->PCR[u8Pin] |= (uint32) PORT_PCR_PS_MASK;
-    }
-    else
-    {
-        pPort->PCR[u8Pin] &= ~ (uint32) PORT_PCR_PS_MASK;
-    }
+PORT_TEXT_SECTION LOCAL_INLINE void PORT_HWA_SetPinPullMode(PORT_Type *pPort, uint8 u8Pin, uint8 u8PsValue) {
+  if (u8PsValue == (uint8)STD_ON) {
+    pPort->PCR[u8Pin] |= (uint32)PORT_PCR_PS_MASK;
+  } else {
+    pPort->PCR[u8Pin] &= ~(uint32)PORT_PCR_PS_MASK;
+  }
 }
 
 /**
@@ -146,9 +135,8 @@ PORT_TEXT_SECTION LOCAL_INLINE void PORT_HWA_SetPinPullMode(PORT_Type *pPort, ui
  * @param pPort Port instance
  * @param eClkSrc Digital filter clock source
  */
-PORT_TEXT_SECTION LOCAL_INLINE void PORT_HWA_SetDigitalFilterClkSrc(PORT_Type *pPort, uint8 eClkSrc)
-{
-    pPort->DFCR |= PORT_DFCR_CS(eClkSrc);
+PORT_TEXT_SECTION LOCAL_INLINE void PORT_HWA_SetDigitalFilterClkSrc(PORT_Type *pPort, uint8 eClkSrc) {
+  pPort->DFCR |= PORT_DFCR_CS(eClkSrc);
 }
 
 /**
@@ -156,9 +144,8 @@ PORT_TEXT_SECTION LOCAL_INLINE void PORT_HWA_SetDigitalFilterClkSrc(PORT_Type *p
  * @param pPort Port instance
  * @param u32FilterWidth Digital filter length value,range:0-31
  */
-PORT_TEXT_SECTION LOCAL_INLINE void PORT_HWA_ConfigDigitalFilterWidth(PORT_Type *pPort, uint32 u32FilterWidth)
-{
-    pPort->DFWR = PORT_DFWR_FILT(u32FilterWidth);
+PORT_TEXT_SECTION LOCAL_INLINE void PORT_HWA_ConfigDigitalFilterWidth(PORT_Type *pPort, uint32 u32FilterWidth) {
+  pPort->DFWR = PORT_DFWR_FILT(u32FilterWidth);
 }
 
 /**
@@ -167,9 +154,8 @@ PORT_TEXT_SECTION LOCAL_INLINE void PORT_HWA_ConfigDigitalFilterWidth(PORT_Type 
  * @param pPort Port instance
  * @param u8RegBit DFER register bit
  */
-PORT_TEXT_SECTION LOCAL_INLINE void PORT_HWA_SetDigitalFilterEnable(PORT_Type *pPort, uint32 u32FilterPinMask)
-{
-    pPort->DFER |= u32FilterPinMask;
+PORT_TEXT_SECTION LOCAL_INLINE void PORT_HWA_SetDigitalFilterEnable(PORT_Type *pPort, uint32 u32FilterPinMask) {
+  pPort->DFER |= u32FilterPinMask;
 }
 
 /**
@@ -179,10 +165,9 @@ PORT_TEXT_SECTION LOCAL_INLINE void PORT_HWA_SetDigitalFilterEnable(PORT_Type *p
  * @param u8Pin Pin number
  * @param u8PsValue Pin DWP configuration value
  */
-PORT_TEXT_SECTION LOCAL_INLINE void PORT_HWA_SetDWP(PORT_Type *pPort, uint8 u8Pin, uint8 u8PsValue)
-{
-	uint32 u32TempRegVal = (uint32)(pPort->PCR[u8Pin]);
-	pPort->PCR[u8Pin] = ((u32TempRegVal & ~(uint32)PORT_PCR_DWP_MASK) | PORT_PCR_DWP(u8PsValue));
+PORT_TEXT_SECTION LOCAL_INLINE void PORT_HWA_SetDWP(PORT_Type *pPort, uint8 u8Pin, uint8 u8PsValue) {
+  uint32 u32TempRegVal = (uint32)(pPort->PCR[u8Pin]);
+  pPort->PCR[u8Pin] = ((u32TempRegVal & ~(uint32)PORT_PCR_DWP_MASK) | PORT_PCR_DWP(u8PsValue));
 }
 
 #define PORT_STOP_SEC_CODE

@@ -113,9 +113,8 @@ extern ISR(Systick_Reload_ISR);
 #include "Bsp_MemMap.h"
 
 /********** systick interrupt handler *********/
-BSP_TEXT_SECTION void SysTick_Handler(void)
-{
-    Systick_Reload_ISR();
+BSP_TEXT_SECTION void SysTick_Handler(void) {
+  Systick_Reload_ISR();
 }
 
 /*************** task functions ***************/
@@ -273,27 +272,24 @@ BSP_TEXT_SECTION static void core0_print_init(void)
 }
 
 /* Perform release of other cores in core0. */
-BSP_TEXT_SECTION static void core0_release_other_cores(void)
-{
+BSP_TEXT_SECTION static void core0_release_other_cores(void) {
 #if defined(__GNUC__) || defined(__ghs__) || defined(__TASKING__)
-    extern uint32 __rom_intvec_start[];
+  extern uint32 __rom_intvec_start[];
 #elif defined(__ICCARM__)
-#pragma section = "ISR_VECTOR"
-#define __rom_intvec_start (__section_begin("ISR_VECTOR"))
+  #pragma section = "ISR_VECTOR"
+  #define __rom_intvec_start (__section_begin("ISR_VECTOR"))
 #endif
-    uint32 u32RegVal;
+  uint32 u32RegVal;
 
-    u32RegVal     = SCM->CPU1VTOR;
-    SCM->CPU1VTOR = ((u32RegVal & (~(uint32)SCM_CPUVTOR_CPU_INIT_VECTOR_MASK)) |
-                     SCM_CPUVTOR_CPU_INIT_VECTOR(((uint32)__rom_intvec_start) >> 7));
-    SCM->CORE_HOLD &= ~((uint32)0x2u);
-    RGM->C1_RLS |= (uint32)RGM_C1_RLS_C1_RELEASE_MASK;
+  u32RegVal = SCM->CPU1VTOR;
+  SCM->CPU1VTOR = ((u32RegVal & (~(uint32)SCM_CPUVTOR_CPU_INIT_VECTOR_MASK)) | SCM_CPUVTOR_CPU_INIT_VECTOR(((uint32)__rom_intvec_start) >> 7));
+  SCM->CORE_HOLD &= ~((uint32)0x2u);
+  RGM->C1_RLS |= (uint32)RGM_C1_RLS_C1_RELEASE_MASK;
 
-    u32RegVal     = SCM->CPU2VTOR;
-    SCM->CPU2VTOR = ((u32RegVal & (~(uint32)SCM_CPUVTOR_CPU_INIT_VECTOR_MASK)) |
-                     SCM_CPUVTOR_CPU_INIT_VECTOR((uint32)__rom_intvec_start >> 7));
-    SCM->CORE_HOLD &= ~((uint32)0x4u);
-    RGM->C2_RLS |= (uint32)RGM_C2_RLS_C2_RELEASE_MASK;
+  u32RegVal = SCM->CPU2VTOR;
+  SCM->CPU2VTOR = ((u32RegVal & (~(uint32)SCM_CPUVTOR_CPU_INIT_VECTOR_MASK)) | SCM_CPUVTOR_CPU_INIT_VECTOR((uint32)__rom_intvec_start >> 7));
+  SCM->CORE_HOLD &= ~((uint32)0x4u);
+  RGM->C2_RLS |= (uint32)RGM_C2_RLS_C2_RELEASE_MASK;
 }
 
 /**************** main function ***************/
@@ -377,7 +373,7 @@ BSP_TEXT_SECTION int main(void) {
 #if (MCU_LOW_POWER_MODE_TEST == STD_ON)
     Bsp_Mcu_ResetReason_Print();
 #endif /*(MCU_LOW_POWER_MODE_TEST == STD_ON)*/
-  } else if (1U == GET_CPU_ID()) {
+} else if (1U == GET_CPU_ID()) {
     Bsp_Mpu_Init();
     Bsp_Mcu_Init();
 #if (LIN_DEMO_SUPPORT == STD_ON)

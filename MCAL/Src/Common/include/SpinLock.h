@@ -109,10 +109,10 @@ typedef enum
 	SPINLOCK_SEMA_RES_ID_MCAL_RESERVE254,
 } SpinLock_SemaResourceIdType;
 
-#define SEMA_RSC_ERR_INV_MASTER_ID			0xFF800000u
-#define SEMA_RSC_ERR_NO_CHECK_VALUE			0xFFC00000u
-#define SEMA_RSC_ERR_NO_SEMA				0xFFE00000u
-#define SEMA_RSC_ERR_ALREADY_LOCKED			0xFCFFE000u
+#define SEMA_RSC_ERR_INV_MASTER_ID  0xFF800000u
+#define SEMA_RSC_ERR_NO_CHECK_VALUE 0xFFC00000u
+#define SEMA_RSC_ERR_NO_SEMA        0xFFE00000u
+#define SEMA_RSC_ERR_ALREADY_LOCKED 0xFCFFE000u
 /**
  * @brief          Acquire the spin lock
  *
@@ -124,60 +124,56 @@ typedef enum
  * @retval		  E_OK					Acquire spin lock success.
  *
  */
-LOCAL_INLINE Std_ReturnType SpinLock_AcquireWithRes(uint8 u8ResourceID, volatile uint32 *pSpinLock)
-{
-	Std_ReturnType eStatus = E_NOT_OK;
-	SEMA_HWA_UnlockResource(u8ResourceID);
-	uint32 u32Status = SEMA_HWA_GetResource(u8ResourceID);
-	u32Status &= (~SEMA_RSRC_MASK);
-	if (0U == u32Status)
-	{
-		if (0u == *pSpinLock)
-		{
-			*pSpinLock = 1u;
-			MCAL_DATA_MEMORY_BARRIER();
-			eStatus = E_OK;
-		}
-		SEMA_HWA_ReleaseResource(u8ResourceID);
-	}
-	return eStatus;
+LOCAL_INLINE Std_ReturnType SpinLock_AcquireWithRes(uint8 u8ResourceID, volatile uint32 *pSpinLock) {
+  Std_ReturnType eStatus = E_NOT_OK;
+  SEMA_HWA_UnlockResource(u8ResourceID);
+  uint32 u32Status = SEMA_HWA_GetResource(u8ResourceID);
+  u32Status &= (~SEMA_RSRC_MASK);
+  if (0U == u32Status) {
+    if (0u == *pSpinLock) {
+      *pSpinLock = 1u;
+      MCAL_DATA_MEMORY_BARRIER();
+      eStatus = E_OK;
+    }
+    SEMA_HWA_ReleaseResource(u8ResourceID);
+  }
+  return eStatus;
 }
 
-#define SpinLock_Acquire(r)		SpinLock_AcquireWithRes(SPIN_LOCK_DEFAULT_SEMA_RES, r)
+#define SpinLock_Acquire(r) SpinLock_AcquireWithRes(SPIN_LOCK_DEFAULT_SEMA_RES, r)
+
 #else
+
 /**
  * @brief          Acquire the spin lock
  *
  * @param[in]      pSpinLock				Point to the spin lock
  *
- * @return         Std_ReturnType 		The state of the channel.
+ * @return      Std_ReturnType 		The state of the channel.
  * @retval		  E_NOT_OK				Acquire spin lock failed.
  * @retval		  E_OK					Acquire spin lock success.
  *
  */
-LOCAL_INLINE Std_ReturnType SpinLock_Acquire(volatile uint32 *pSpinLock)
-{
-    Std_ReturnType eStatus = E_NOT_OK;
-    if (0u == *pSpinLock)
-    {
-        /* get sema lock */
-        if (0u != MB_HWA_LockChannel(SPIN_LOCK_MB_CHANNEL))
-        {
-            if (0u == *pSpinLock)
-            {
-                *pSpinLock = 1u;
-                MCAL_DATA_MEMORY_BARRIER();
-                eStatus = E_OK;
-            }
-            /* release channel */
-            MB_HWA_ReleaseChannel(SPIN_LOCK_MB_CHANNEL);
-        }
+LOCAL_INLINE Std_ReturnType SpinLock_Acquire(volatile uint32 *pSpinLock) {
+  Std_ReturnType eStatus = E_NOT_OK;
+  if (0u == *pSpinLock) {
+    /* get sema lock */
+    if (0u != MB_HWA_LockChannel(SPIN_LOCK_MB_CHANNEL)) {
+      if (0u == *pSpinLock) {
+        *pSpinLock = 1u;
+        MCAL_DATA_MEMORY_BARRIER();
+        eStatus = E_OK;
+      }
+      /* release channel */
+      MB_HWA_ReleaseChannel(SPIN_LOCK_MB_CHANNEL);
     }
+  }
 
-    return eStatus;
+  return eStatus;
 }
 
 #endif
+
 /**
  * @brief          Release the spin lock
  *
@@ -186,14 +182,13 @@ LOCAL_INLINE Std_ReturnType SpinLock_Acquire(volatile uint32 *pSpinLock)
  * @return         void
  *
  */
-LOCAL_INLINE void SpinLock_Release(volatile uint32 *pSpinLock)
-{
-    *pSpinLock = 0u;
-    MCAL_DATA_MEMORY_BARRIER();
+LOCAL_INLINE void SpinLock_Release(volatile uint32 *pSpinLock) {
+  *pSpinLock = 0u;
+  MCAL_DATA_MEMORY_BARRIER();
 }
-#ifdef __cplusplus
+  #ifdef __cplusplus
 }
-#endif
+  #endif
 
 #endif /* SPIN_LOCK_H */
 

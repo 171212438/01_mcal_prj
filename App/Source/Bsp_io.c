@@ -1,9 +1,8 @@
 #include "Bsp_io.h"
 
 /************ Global functions *******************/
-void Bsp_Port_Init(void)
-{
-    Port_Init(&Port_Config);
+void Bsp_Port_Init(void) {
+  Port_Init(&Port_Config);
 }
 
 void Bsp_FlipLed(void)

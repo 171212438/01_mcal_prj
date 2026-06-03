@@ -6,7 +6,8 @@
             "compilerArgs": [
                 "-mcpu=cortex-m7",
                 "-mthumb",
-                "-ffreestanding"
+                "-ffreestanding",
+                "-std=gnu11"
             ],
             "intelliSenseMode": "windows-gcc-arm",
             "cStandard": "gnu11",
@@ -14,11 +15,11 @@
             "defines": [
                 "DEBUG",
                 "__TARGET_USE_FPU",
-                "_GCC_C_FC7XXX_=",
+                "_GCC_C_FC7XXX_",
                 "AUTOSAR_OS_NOT_USED",
                 "USE_SW_VECTOR_MODE",
                 "UART_PRINTF",
-                "MCU_TEXT_SECTION="
+                "__attribute__(x)="
             ],
             "includePath": [
                 "${workspaceFolder}/MCAL/Src/Common/include",
