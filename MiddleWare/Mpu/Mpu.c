@@ -52,7 +52,7 @@ void Bsp_Mpu_Init(void) {
 
   MPU_Disable();
 
-  /* For ARM errata */
+  /* For 4G ARM errata */
   tCfg.u32BaseAddr = 0x00000000u;
   tCfg.eRegionSize = MPU_REGION_SIZE_4GB;
   tCfg.eAccessPermission = MPU_REGION_AP_FULL_ACCESS;

@@ -444,8 +444,8 @@ void system_init(void) {
     REG_WRITE32(SCM_BASE_ADDR + SCM_CPU1ECCEN_OFFSET, 0x00000AAA);
     REG_WRITE32(SCM_BASE_ADDR + SCM_CPU2ECCEN_OFFSET, 0x00000AAA);
 
-    /* STCU PCC Enable */
-    REG_WRITE32(PCC_STCU_ADDR, 0x00800000);
+    /* STCU PCC Enable, Peripheral Clock Controller */
+    REG_WRITE32(PCC_STCU_ADDR, 0x00800000);  /* If the STCU's PCC clock gate is not enabled first, access to STCU registers or triggering of functions may not work. */
 
     /* Make sure previous instructions are completed */
     __asm volatile("dsb");
@@ -455,12 +455,12 @@ void system_init(void) {
     u32ResetType = REG_READ32(RGM_BASE_ADDR + RGM_SRS_OFFSET);
     /* Clear all RAM when RAM is invalid */
     if (0U != (u32ResetType & RGM_SRS_RAM_INVALID)) {
-      /* Select all memory regions to clear */
+      /* Select all memory regions to clear, SRAM0-2, CPU0/1/2 ITCM/DTCM0/DTCM1 */
       REG_WRITE32(STCU_BASE_ADDR + STCU_SRAM_INI_SEL_OFFSET, STCU_SRAM_INI_SEL_ALL);
-      REG_WRITE32(STCU_BASE_ADDR + STCU_SRAM_INI_CTRL_OFFSET, STCU_SRAM_INI_CTRL_EN);
-      /* wait busy */
+      REG_WRITE32(STCU_BASE_ADDR + STCU_SRAM_INI_CTRL_OFFSET, STCU_SRAM_INI_CTRL_EN);  /* Trigger hardware SRAM initialization */
+      /* wait busy: Poll the BUSY bit and wait for the STCU to confirm that the initialization process has begun */
       while (0 == ((REG_READ32(STCU_BASE_ADDR + STCU_SRAM_INI_STATUS_OFFSET)) & STCU_SRAM_INI_STATUS_BUSY));
-      /* wait done */
+      /* wait done: Poll the DONE bit and wait for initialization to complete */
       while (0 == ((REG_READ32(STCU_BASE_ADDR + STCU_SRAM_INI_STATUS_OFFSET)) & STCU_SRAM_INI_STATUS_DONE));
     }
     /* Clear the RAM according to standby mode when wakeup from standby */

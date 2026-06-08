@@ -50,6 +50,7 @@ extern "C" {
 #include "Mcu_CM7_Regs.h"
 #include "Mcal.h"
 
+/* Retrieve ways-1 and sets-1 from the D-Cache in CCSIDR for use in the double loop during full cache maintenance */
 #define FC7XXX_SCB_CCSIDR_WAYS(x)         (((x) & FC7XXX_SCB_CCSIDR_ASSOCIATIVITY_MASK) >> FC7XXX_SCB_CCSIDR_ASSOCIATIVITY_SHIFT)
 #define FC7XXX_SCB_CCSIDR_SETS(x)         (((x) & FC7XXX_SCB_CCSIDR_NUMSETS_MASK) >> FC7XXX_SCB_CCSIDR_NUMSETS_SHIFT)
 
@@ -58,9 +59,8 @@ extern "C" {
  *
  * @param[in] pScbReg SCB handler
  */
-LOCAL_INLINE void CM7_HWA_EnableDeepSleep(FC7XXX_SCB_Type *pScbReg)
-{
-    pScbReg->SCR |= (uint32)FC7XXX_SCB_SCR_SLEEPDEEP_MASK;
+LOCAL_INLINE void CM7_HWA_EnableDeepSleep(FC7XXX_SCB_Type *pScbReg) {
+  pScbReg->SCR |= (uint32)FC7XXX_SCB_SCR_SLEEPDEEP_MASK;
 }
 
 /**
@@ -68,9 +68,8 @@ LOCAL_INLINE void CM7_HWA_EnableDeepSleep(FC7XXX_SCB_Type *pScbReg)
  *
  * @param[in] pScbReg SCB handler
  */
-LOCAL_INLINE void CM7_HWA_DisableDeepSleep(FC7XXX_SCB_Type *pScbReg)
-{
-    pScbReg->SCR &= ~(uint32)FC7XXX_SCB_SCR_SLEEPDEEP_MASK;
+LOCAL_INLINE void CM7_HWA_DisableDeepSleep(FC7XXX_SCB_Type *pScbReg) {
+  pScbReg->SCR &= ~(uint32)FC7XXX_SCB_SCR_SLEEPDEEP_MASK;
 }
 
 /**
@@ -78,16 +77,15 @@ LOCAL_INLINE void CM7_HWA_DisableDeepSleep(FC7XXX_SCB_Type *pScbReg)
  *
  * @param[in] pScbReg SCB handler
  */
-LOCAL_INLINE void CM7_HWA_SystemReset(FC7XXX_SCB_Type *pScbReg)
-{
-    uint32 u32Temp;
+LOCAL_INLINE void CM7_HWA_SystemReset(FC7XXX_SCB_Type *pScbReg) {
+  uint32 u32Temp;
 
-    MCAL_DATA_SYNC_BARRIER();
-    u32Temp = pScbReg->AIRCR;
-    u32Temp &= ~(uint32)(FC7XXX_SCB_AIRCR_VECTKEY_MASK);
-    u32Temp |= (uint32)(FC7XXX_SCB_AIRCR_VECTKEY(0x5FAU) | FC7XXX_SCB_AIRCR_SYSRESETREQ_MASK | FC7XXX_SCB_AIRCR_PRIGROUP_MASK);
-    pScbReg->AIRCR = u32Temp;
-    MCAL_DATA_SYNC_BARRIER();
+  MCAL_DATA_SYNC_BARRIER();
+  u32Temp = pScbReg->AIRCR;
+  u32Temp &= ~(uint32)(FC7XXX_SCB_AIRCR_VECTKEY_MASK);
+  u32Temp |= (uint32)(FC7XXX_SCB_AIRCR_VECTKEY(0x5FAU) | FC7XXX_SCB_AIRCR_SYSRESETREQ_MASK | FC7XXX_SCB_AIRCR_PRIGROUP_MASK);
+  pScbReg->AIRCR = u32Temp;
+  MCAL_DATA_SYNC_BARRIER();
 }
 
 /**
@@ -105,16 +103,15 @@ LOCAL_INLINE boolean SCB_HWA_ICacheEnabled(const FC7XXX_SCB_Type *pScbReg) {
  *
  * @param[in] pScbReg SCB handler
  */
-LOCAL_INLINE void SCB_HWA_EnableICache (FC7XXX_SCB_Type *pScbReg)
-{
-    MCAL_DATA_SYNC_BARRIER();
-    MCAL_INSTRUCTION_SYNC_BARRIER();
-    pScbReg->ICIALLU = 0UL;                     /* invalidate I-Cache */
-    MCAL_DATA_SYNC_BARRIER();
-    MCAL_INSTRUCTION_SYNC_BARRIER();
-    pScbReg->CCR |=  (uint32)FC7XXX_SCB_CCR_IC_MASK;  /* enable I-Cache */
-    MCAL_DATA_SYNC_BARRIER();
-    MCAL_INSTRUCTION_SYNC_BARRIER();
+LOCAL_INLINE void SCB_HWA_EnableICache(FC7XXX_SCB_Type *pScbReg) {
+  MCAL_DATA_SYNC_BARRIER();
+  MCAL_INSTRUCTION_SYNC_BARRIER();
+  pScbReg->ICIALLU = 0UL; /* invalidate I-Cache */
+  MCAL_DATA_SYNC_BARRIER();
+  MCAL_INSTRUCTION_SYNC_BARRIER();
+  pScbReg->CCR |= (uint32)FC7XXX_SCB_CCR_IC_MASK; /* enable I-Cache */
+  MCAL_DATA_SYNC_BARRIER();
+  MCAL_INSTRUCTION_SYNC_BARRIER();
 }
 
 /**
@@ -136,13 +133,12 @@ LOCAL_INLINE void SCB_HWA_DisableICache(FC7XXX_SCB_Type *pScbReg) {
  *
  * @param[in] pScbReg SCB handler
  */
-LOCAL_INLINE void SCB_HWA_InvalidateICache (FC7XXX_SCB_Type *pScbReg)
-{
-    MCAL_DATA_SYNC_BARRIER();
-    MCAL_INSTRUCTION_SYNC_BARRIER();
-    pScbReg->ICIALLU = 0UL;
-    MCAL_DATA_SYNC_BARRIER();
-    MCAL_INSTRUCTION_SYNC_BARRIER();
+LOCAL_INLINE void SCB_HWA_InvalidateICache(FC7XXX_SCB_Type *pScbReg) {
+  MCAL_DATA_SYNC_BARRIER();
+  MCAL_INSTRUCTION_SYNC_BARRIER();
+  pScbReg->ICIALLU = 0UL;
+  MCAL_DATA_SYNC_BARRIER();
+  MCAL_INSTRUCTION_SYNC_BARRIER();
 }
 
 /**
@@ -160,35 +156,33 @@ LOCAL_INLINE boolean SCB_HWA_DCacheEnabled(const FC7XXX_SCB_Type *pScbReg) {
  *
  * @param[in] pScbReg SCB handler
  */
-LOCAL_INLINE void SCB_HWA_EnableDCache (FC7XXX_SCB_Type *pScbReg)
-{
-    uint32 ccsidr;
-    uint32 sets;
-    uint32 ways;
+LOCAL_INLINE void SCB_HWA_EnableDCache(FC7XXX_SCB_Type *pScbReg) {
+  uint32 ccsidr;
+  uint32 sets;
+  uint32 ways;
 
-    pScbReg->CSSELR = 0U; /*(0U << 1U) | 0U;*/  /* Level 1 data cache */
-    MCAL_DATA_SYNC_BARRIER();
+  pScbReg->CSSELR = 0U; /*(0U << 1U) | 0U;*/ /* Level 1 data cache */
+  MCAL_DATA_SYNC_BARRIER();
 
-    ccsidr = pScbReg->CCSIDR;
+  ccsidr = pScbReg->CCSIDR;
 
-    /* invalidate D-Cache */
-    sets = (uint32)(FC7XXX_SCB_CCSIDR_SETS(ccsidr));
+  /* invalidate D-Cache */
+  sets = (uint32)(FC7XXX_SCB_CCSIDR_SETS(ccsidr));
+  do {
+    ways = (uint32)(FC7XXX_SCB_CCSIDR_WAYS(ccsidr));
     do {
-        ways = (uint32)(FC7XXX_SCB_CCSIDR_WAYS(ccsidr));
-        do {
-            pScbReg->DCISW = (FC7XXX_SCB_DCISW_SET(sets) |
-                                 FC7XXX_SCB_DCISW_WAY(ways));
-#if defined ( __CC_ARM )
-            __schedule_barrier();
-#endif
-        } while (ways-- != 0U);
-    } while(sets-- != 0U);
-    MCAL_DATA_SYNC_BARRIER();
+      pScbReg->DCISW = (FC7XXX_SCB_DCISW_SET(sets) | FC7XXX_SCB_DCISW_WAY(ways));
+  #if defined(__CC_ARM)
+      __schedule_barrier();
+  #endif
+    } while (ways-- != 0U);
+  } while (sets-- != 0U);
+  MCAL_DATA_SYNC_BARRIER();
 
-    pScbReg->CCR |=  (uint32)FC7XXX_SCB_CCR_DC_MASK;  /* enable D-Cache */
+  pScbReg->CCR |= (uint32)FC7XXX_SCB_CCR_DC_MASK; /* enable D-Cache */
 
-    MCAL_DATA_SYNC_BARRIER();
-    MCAL_INSTRUCTION_SYNC_BARRIER();
+  MCAL_DATA_SYNC_BARRIER();
+  MCAL_INSTRUCTION_SYNC_BARRIER();
 }
 
 /**
@@ -230,32 +224,30 @@ LOCAL_INLINE void SCB_HWA_DisableDCache(FC7XXX_SCB_Type *pScbReg) {
  *
  * @param[in] pScbReg SCB handler
  */
-LOCAL_INLINE void SCB_HWA_InvalidateDCache (FC7XXX_SCB_Type *pScbReg)
-{
-    uint32 ccsidr;
-    uint32 sets;
-    uint32 ways;
+LOCAL_INLINE void SCB_HWA_InvalidateDCache(FC7XXX_SCB_Type *pScbReg) {
+  uint32 ccsidr;
+  uint32 sets;
+  uint32 ways;
 
-    pScbReg->CSSELR = 0U; /*(0U << 1U) | 0U;*/  /* Level 1 data cache */
-    MCAL_DATA_SYNC_BARRIER();
+  pScbReg->CSSELR = 0U; /*(0U << 1U) | 0U;*/ /* Level 1 data cache */
+  MCAL_DATA_SYNC_BARRIER();
 
-    ccsidr = pScbReg->CCSIDR;
+  ccsidr = pScbReg->CCSIDR;
 
-    /* invalidate D-Cache */
-    sets = (uint32)(FC7XXX_SCB_CCSIDR_SETS(ccsidr));
+  /* invalidate D-Cache */
+  sets = (uint32)(FC7XXX_SCB_CCSIDR_SETS(ccsidr));
+  do {
+    ways = (uint32)(FC7XXX_SCB_CCSIDR_WAYS(ccsidr));
     do {
-        ways = (uint32)(FC7XXX_SCB_CCSIDR_WAYS(ccsidr));
-        do {
-            pScbReg->DCISW = (FC7XXX_SCB_DCISW_SET(sets) |
-                                 FC7XXX_SCB_DCISW_WAY(ways));
-#if defined ( __CC_ARM )
-            __schedule_barrier();
-#endif
-        } while (ways-- != 0U);
-    } while(sets-- != 0U);
+      pScbReg->DCISW = (FC7XXX_SCB_DCISW_SET(sets) | FC7XXX_SCB_DCISW_WAY(ways));
+  #if defined(__CC_ARM)
+      __schedule_barrier();
+  #endif
+    } while (ways-- != 0U);
+  } while (sets-- != 0U);
 
-    MCAL_DATA_SYNC_BARRIER();
-    MCAL_INSTRUCTION_SYNC_BARRIER();
+  MCAL_DATA_SYNC_BARRIER();
+  MCAL_INSTRUCTION_SYNC_BARRIER();
 }
 
 /**
@@ -263,32 +255,30 @@ LOCAL_INLINE void SCB_HWA_InvalidateDCache (FC7XXX_SCB_Type *pScbReg)
  *
  * @param[in] pScbReg SCB handler
  */
-LOCAL_INLINE void SCB_HWA_CleanDCache (FC7XXX_SCB_Type *pScbReg)
-{
-    uint32 ccsidr;
-    uint32 sets;
-    uint32 ways;
+LOCAL_INLINE void SCB_HWA_CleanDCache(FC7XXX_SCB_Type *pScbReg) {
+  uint32 ccsidr;
+  uint32 sets;
+  uint32 ways;
 
-    pScbReg->CSSELR = 0U; /*(0U << 1U) | 0U;*/  /* Level 1 data cache */
-    MCAL_DATA_SYNC_BARRIER();
+  pScbReg->CSSELR = 0U; /*(0U << 1U) | 0U;*/ /* Level 1 data cache */
+  MCAL_DATA_SYNC_BARRIER();
 
-    ccsidr = pScbReg->CCSIDR;
+  ccsidr = pScbReg->CCSIDR;
 
-    /* clean D-Cache */
-    sets = (uint32)(FC7XXX_SCB_CCSIDR_SETS(ccsidr));
+  /* clean D-Cache */
+  sets = (uint32)(FC7XXX_SCB_CCSIDR_SETS(ccsidr));
+  do {
+    ways = (uint32)(FC7XXX_SCB_CCSIDR_WAYS(ccsidr));
     do {
-        ways = (uint32)(FC7XXX_SCB_CCSIDR_WAYS(ccsidr));
-      do {
-          pScbReg->DCCSW = (FC7XXX_SCB_DCCSW_SET(sets) |
-                               FC7XXX_SCB_DCCSW_WAY(ways));
-#if defined ( __CC_ARM )
-            __schedule_barrier();
-#endif
-        } while (ways-- != 0U);
-    } while(sets-- != 0U);
+      pScbReg->DCCSW = (FC7XXX_SCB_DCCSW_SET(sets) | FC7XXX_SCB_DCCSW_WAY(ways));
+  #if defined(__CC_ARM)
+      __schedule_barrier();
+  #endif
+    } while (ways-- != 0U);
+  } while (sets-- != 0U);
 
-    MCAL_DATA_SYNC_BARRIER();
-    MCAL_INSTRUCTION_SYNC_BARRIER();
+  MCAL_DATA_SYNC_BARRIER();
+  MCAL_INSTRUCTION_SYNC_BARRIER();
 }
 
 /**
@@ -296,32 +286,30 @@ LOCAL_INLINE void SCB_HWA_CleanDCache (FC7XXX_SCB_Type *pScbReg)
  *
  * @param[in] pScbReg SCB handler
  */
-LOCAL_INLINE void SCB_HWA_CleanInvalidateDCache (FC7XXX_SCB_Type *pScbReg)
-{
-    uint32 ccsidr;
-    uint32 sets;
-    uint32 ways;
+LOCAL_INLINE void SCB_HWA_CleanInvalidateDCache(FC7XXX_SCB_Type *pScbReg) {
+  uint32 ccsidr;
+  uint32 sets;
+  uint32 ways;
 
-    pScbReg->CSSELR = 0U; /*(0U << 1U) | 0U;*/  /* Level 1 data cache */
-    MCAL_DATA_SYNC_BARRIER();
+  pScbReg->CSSELR = 0U; /*(0U << 1U) | 0U;*/ /* Level 1 data cache */
+  MCAL_DATA_SYNC_BARRIER();
 
-    ccsidr = pScbReg->CCSIDR;
+  ccsidr = pScbReg->CCSIDR;
 
-    /* clean & invalidate D-Cache */
-    sets = (uint32)(FC7XXX_SCB_CCSIDR_SETS(ccsidr));
+  /* clean & invalidate D-Cache */
+  sets = (uint32)(FC7XXX_SCB_CCSIDR_SETS(ccsidr));
+  do {
+    ways = (uint32)(FC7XXX_SCB_CCSIDR_WAYS(ccsidr));
     do {
-        ways = (uint32)(FC7XXX_SCB_CCSIDR_WAYS(ccsidr));
-        do {
-            pScbReg->DCCISW = (FC7XXX_SCB_DCCISW_SET(sets) |
-                                  FC7XXX_SCB_DCCISW_WAY(ways));
-#if defined ( __CC_ARM )
-          __schedule_barrier();
-#endif
-        } while (ways-- != 0U);
-    } while(sets-- != 0U);
+      pScbReg->DCCISW = (FC7XXX_SCB_DCCISW_SET(sets) | FC7XXX_SCB_DCCISW_WAY(ways));
+  #if defined(__CC_ARM)
+      __schedule_barrier();
+  #endif
+    } while (ways-- != 0U);
+  } while (sets-- != 0U);
 
-    MCAL_DATA_SYNC_BARRIER();
-    MCAL_INSTRUCTION_SYNC_BARRIER();
+  MCAL_DATA_SYNC_BARRIER();
+  MCAL_INSTRUCTION_SYNC_BARRIER();
 }
 
 /**
@@ -331,22 +319,21 @@ LOCAL_INLINE void SCB_HWA_CleanInvalidateDCache (FC7XXX_SCB_Type *pScbReg)
  * @param[in] addr The address that to invalidate the data cache.
  * @param[in] dsize The size of memory that to invalidate the data cache.
  */
-LOCAL_INLINE void SCB_HWA_InvalidateDCache_by_Addr (FC7XXX_SCB_Type *pScbReg, const uint32 *addr, sint32 dsize)
-{
-    sint32 op_size = dsize;
-    uint32 op_addr = (uint32)addr;
-    sint32 linesize = 32; /* in Cortex-M7 size of cache line is fixed to 8 words (32 bytes) */
+LOCAL_INLINE void SCB_HWA_InvalidateDCache_by_Addr(FC7XXX_SCB_Type *pScbReg, const uint32 *addr, sint32 dsize) {
+  sint32 op_size = dsize;
+  uint32 op_addr = (uint32)addr;
+  sint32 linesize = 32; /* in Cortex-M7 size of cache line is fixed to 8 words (32 bytes) */
 
-    MCAL_DATA_SYNC_BARRIER();
+  MCAL_DATA_SYNC_BARRIER();
 
-    while (op_size > 0) {
-        pScbReg->DCIMVAC = op_addr;
-        op_addr += (uint32)linesize;
-        op_size -= linesize;
-    }
+  while (op_size > 0) {
+    pScbReg->DCIMVAC = op_addr;
+    op_addr += (uint32)linesize;
+    op_size -= linesize;
+  }
 
-    MCAL_DATA_SYNC_BARRIER();
-    MCAL_INSTRUCTION_SYNC_BARRIER();
+  MCAL_DATA_SYNC_BARRIER();
+  MCAL_INSTRUCTION_SYNC_BARRIER();
 }
 
 /**
@@ -356,22 +343,21 @@ LOCAL_INLINE void SCB_HWA_InvalidateDCache_by_Addr (FC7XXX_SCB_Type *pScbReg, co
  * @param[in] addr The address that to clean the data cache.
  * @param[in] dsize The size of memory that to clean the data cache.
  */
-LOCAL_INLINE void SCB_HWA_CleanDCache_by_Addr (FC7XXX_SCB_Type *pScbReg, const uint32 *addr, sint32 dsize)
-{
-    sint32 op_size = dsize;
-    uint32 op_addr = (uint32) addr;
-    sint32 linesize = 32; /* in Cortex-M7 size of cache line is fixed to 8 words (32 bytes) */
+LOCAL_INLINE void SCB_HWA_CleanDCache_by_Addr(FC7XXX_SCB_Type *pScbReg, const uint32 *addr, sint32 dsize) {
+  sint32 op_size = dsize;
+  uint32 op_addr = (uint32)addr;
+  sint32 linesize = 32; /* in Cortex-M7 size of cache line is fixed to 8 words (32 bytes) */
 
-    MCAL_DATA_SYNC_BARRIER();
+  MCAL_DATA_SYNC_BARRIER();
 
-    while (op_size > 0) {
-        pScbReg->DCCMVAC = op_addr;
-        op_addr += (uint32)linesize;
-        op_size -= linesize;
-    }
+  while (op_size > 0) {
+    pScbReg->DCCMVAC = op_addr;
+    op_addr += (uint32)linesize;
+    op_size -= linesize;
+  }
 
-    MCAL_DATA_SYNC_BARRIER();
-    MCAL_INSTRUCTION_SYNC_BARRIER();
+  MCAL_DATA_SYNC_BARRIER();
+  MCAL_INSTRUCTION_SYNC_BARRIER();
 }
 
 /**
@@ -381,26 +367,25 @@ LOCAL_INLINE void SCB_HWA_CleanDCache_by_Addr (FC7XXX_SCB_Type *pScbReg, const u
  * @param[in] addr The address that to clean and invalidate the data cache.
  * @param[in] dsize The size of memory that to clean and invalidate the data cache.
  */
-LOCAL_INLINE void SCB_HWA_CleanInvalidateDCache_by_Addr (FC7XXX_SCB_Type *pScbReg, const uint32 *addr, sint32 dsize)
-{
-    sint32 op_size = dsize;
-    uint32 op_addr = (uint32) addr;
-    sint32 linesize = 32; /* in Cortex-M7 size of cache line is fixed to 8 words (32 bytes) */
+LOCAL_INLINE void SCB_HWA_CleanInvalidateDCache_by_Addr(FC7XXX_SCB_Type *pScbReg, const uint32 *addr, sint32 dsize) {
+  sint32 op_size = dsize;
+  uint32 op_addr = (uint32)addr;
+  sint32 linesize = 32; /* in Cortex-M7 size of cache line is fixed to 8 words (32 bytes) */
 
-     MCAL_DATA_SYNC_BARRIER();
+  MCAL_DATA_SYNC_BARRIER();
 
-    while (op_size > 0) {
-        pScbReg->DCCIMVAC = op_addr;
-        op_addr += (uint32)linesize;
-        op_size -= linesize;
-    }
+  while (op_size > 0) {
+    pScbReg->DCCIMVAC = op_addr;
+    op_addr += (uint32)linesize;
+    op_size -= linesize;
+  }
 
-    MCAL_DATA_SYNC_BARRIER();
-    MCAL_INSTRUCTION_SYNC_BARRIER();
+  MCAL_DATA_SYNC_BARRIER();
+  MCAL_INSTRUCTION_SYNC_BARRIER();
 }
 
 
-#if defined(__cplusplus)
+  #if defined(__cplusplus)
 }
 #endif
 

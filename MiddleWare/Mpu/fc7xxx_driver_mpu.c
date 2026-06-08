@@ -68,21 +68,22 @@ MPU_StatusType MPU_RegionEnable(MPU_RegionNumberType eRegion, const MPU_RegionCo
   uint32 u32Srd;
   uint32 u32Asr;
 
+  /* Input validation */
   if ((NULL_PTR == pConfig) || ((uint32)eRegion > (uint32)MPU_REGION_NUMBER_15) || (0U != (pConfig->u32BaseAddr & MPU_RBAR_VALID_REGION_MASK_U32)) ||
       ((uint32)pConfig->eRegionSize < (uint32)MPU_REGION_SIZE_32B) || ((uint32)pConfig->eRegionSize > (uint32)MPU_REGION_SIZE_4GB)) {
     eRet = MPU_STATUS_ERROR;
   } else {
-    /* use bit shift is surely safe */
+    /* Set the sub-region disable bit */
     u32Srd = (((((uint32)pConfig->eSubRegionDis_0) << 0) | (((uint32)pConfig->eSubRegionDis_1) << 1) | (((uint32)pConfig->eSubRegionDis_2) << 2) | (((uint32)pConfig->eSubRegionDis_3) << 3) |
                (((uint32)pConfig->eSubRegionDis_4) << 4) | (((uint32)pConfig->eSubRegionDis_5) << 5) | (((uint32)pConfig->eSubRegionDis_6) << 6) | (((uint32)pConfig->eSubRegionDis_7) << 7)) &
               0xFFU);
-
+    /* Assemble RASR */
     u32Asr = CORTEX_MPU_RASR_XN(pConfig->eExecuteNever) | CORTEX_MPU_RASR_AP(pConfig->eAccessPermission) | CORTEX_MPU_RASR_TEX(pConfig->eTypeExtLevel) | CORTEX_MPU_RASR_S(pConfig->eShareable) |
              CORTEX_MPU_RASR_C(pConfig->eCacheable) | CORTEX_MPU_RASR_B(pConfig->eBufferable) | CORTEX_MPU_RASR_SRD(u32Srd) | CORTEX_MPU_RASR_SIZE(pConfig->eRegionSize) | CORTEX_MPU_RASR_ENABLE_MASK;
 
-    MPU_HWA_Set_NR((uint8)eRegion);
-    MPU_HWA_Set_BAR(pConfig->u32BaseAddr & MPU_RBAR_BASEADDR_MASK_U32); /* ignore VALID and REGION bits */
-    MPU_HWA_Set_ASR(u32Asr);
+    MPU_HWA_Set_NR((uint8)eRegion);  /* Select the region ID to configure */
+    MPU_HWA_Set_BAR(pConfig->u32BaseAddr & MPU_RBAR_BASEADDR_MASK_U32); /* Set the base address for this region and clear the lower 5 bits */
+    MPU_HWA_Set_ASR(u32Asr);  /* Set the size, permissions, and attributes of this region, and set it to ENABLE */
   }
 
   return eRet;

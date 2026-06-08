@@ -338,80 +338,68 @@ PORT_TEXT_SECTION void Port_Init(const Port_ConfigType *ConfigPointer) {
 * @implements Port_SetPinDirection_Activity
 * @api
 */
-PORT_TEXT_SECTION void Port_SetPinDirection(Port_PinType Pin, Port_PinDirectionType Direction)
-{
-#if (STD_ON == PORT_DEV_ERROR_DETECT)
-    /* Check port pin validity */
-    if (Pin >= MAX_PORT_PIN_NUM_U16)
-    {
-        (void)Port_ReportDetError((uint8)PORT_SETPINDIRECTION_ID, (uint8)PORT_E_PARAM_PIN);
-    }
-    /* Check if Port module is initialized */
-    else if (NULL_PTR == Port_ConfigPorts)
-    {
-        (void)Port_ReportDetError((uint8)PORT_SETPINDIRECTION_ID, (uint8)PORT_E_UNINIT);
-    }
-    else
-#endif /* PORT_DEV_ERROR_DETECT */
-    {
-        Port_RegValueType u32PinRegValue = 0;
-        /* PRQA S 4342 ++ #Misra-C:2012 Rule-10.5 The value of an expression should not be cast to an inappropriate essential type
-        * Reason: No problem doing this as the value is within range of the cast type. */
-        Port_Number ePort  = (Port_Number) PORT_DRV_PORTID_U32(Pin);
-        /* PRQA S 4342 -- */
-        Port_PinNumber u8Pin  = (Port_PinNumber) PORT_DRV_CHANNEL_U32(Pin);
+PORT_TEXT_SECTION void Port_SetPinDirection(Port_PinType Pin, Port_PinDirectionType Direction) {
+  #if (STD_ON == PORT_DEV_ERROR_DETECT)
+  /* Check port pin validity */
+  if (Pin >= MAX_PORT_PIN_NUM_U16) {
+    (void)Port_ReportDetError((uint8)PORT_SETPINDIRECTION_ID, (uint8)PORT_E_PARAM_PIN);
+  }
+  /* Check if Port module is initialized */
+  else if (NULL_PTR == Port_ConfigPorts) {
+    (void)Port_ReportDetError((uint8)PORT_SETPINDIRECTION_ID, (uint8)PORT_E_UNINIT);
+  } else
+  #endif /* PORT_DEV_ERROR_DETECT */
+  {
+    Port_RegValueType u32PinRegValue = 0;
+    /* PRQA S 4342 ++ #Misra-C:2012 Rule-10.5 The value of an expression should not be cast to an inappropriate essential type
+     * Reason: No problem doing this as the value is within range of the cast type. */
+    Port_Number ePort = (Port_Number)PORT_DRV_PORTID_U32(Pin);
+    /* PRQA S 4342 -- */
+    Port_PinNumber u8Pin = (Port_PinNumber)PORT_DRV_CHANNEL_U32(Pin);
 
-        PORT_Type const *pPort = Port_PortInstanceTable[ePort];
+    PORT_Type const *pPort = Port_PortInstanceTable[ePort];
 
-        u32PinRegValue = PORT_HWA_ReadPcrValue(pPort, u8Pin);
-        /* PRQA S 3678 ++ #Misra-C:2012 Rule-8.13 A pointer should point to a const-qualified type whenever possible
-        * Reason: This is a Reasonable use of the config ptr */
-        Port_PinConfigType *pConfigOnePin = NULL_PTR;
-        /* PRQA S 3678 -- */
+    u32PinRegValue = PORT_HWA_ReadPcrValue(pPort, u8Pin);
+    /* PRQA S 3678 ++ #Misra-C:2012 Rule-8.13 A pointer should point to a const-qualified type whenever possible
+     * Reason: This is a Reasonable use of the config ptr */
+    Port_PinConfigType *pConfigOnePin = NULL_PTR;
+    /* PRQA S 3678 -- */
 
-        pConfigOnePin = Port_LL_GetPinConfigPtr(ePort, u8Pin, Port_ConfigPorts);
+    pConfigOnePin = Port_LL_GetPinConfigPtr(ePort, u8Pin, Port_ConfigPorts);
 
-        if ((boolean)FALSE == pConfigOnePin->tConfigPinFlag.bDirChangableFlag)
-        {
-#if (STD_ON == PORT_DEV_ERROR_DETECT)
+    if ((boolean)FALSE == pConfigOnePin->tConfigPinFlag.bDirChangableFlag) {
+  #if (STD_ON == PORT_DEV_ERROR_DETECT)
+      (void)Port_ReportDetError((uint8)PORT_SETPINDIRECTION_ID, (uint8)PORT_E_DIRECTION_UNCHANGEABLE);
+  #endif /* (STD_ON == PORT_DEV_ERROR_DETECT) */
+    } else {
+  #if (STD_ON == PORT_SUPPORT_MULTICORE)
+
+      Port_RegValueType u32UsedCoreId = (Port_RegValueType)pConfigOnePin->u32Pcr.uPcrRegValue.DWP;
+
+      /* Get the current CoreID*/
+      uint8 u8CurrentCoreID = GET_CPU_ID();
+
+      uint8 u8CurrentCoreIDMask = ((uint8)1 << u8CurrentCoreID);
+
+      if (0u == ((uint32)u8CurrentCoreIDMask & u32UsedCoreId)) {
+        if (E_OK == Port_GetLock(PORT_SETPINDIRECTION_ID, ePort, u8Pin)) {
+  #endif
+          if (PORT_GPIO_MODE == ((Port_PinModeType)((u32PinRegValue & PORT_PCR_MUX_MASK) >> PORT_PCR_MUX_SHIFT))) {
+            Port_LL_SetPinDirection(ePort, u8Pin, Direction);
+          }
+          /* Direction changeability is NOT supported */
+          else {
+  #if (STD_ON == PORT_DEV_ERROR_DETECT)
             (void)Port_ReportDetError((uint8)PORT_SETPINDIRECTION_ID, (uint8)PORT_E_DIRECTION_UNCHANGEABLE);
-#endif /* (STD_ON == PORT_DEV_ERROR_DETECT) */
+  #endif /* (STD_ON == PORT_DEV_ERROR_DETECT) */
+          }
+  #if (STD_ON == PORT_SUPPORT_MULTICORE)
+          Port_ReleaseLock(ePort, u32UsedCoreId, u8Pin);
         }
-        else
-        {
-#if (STD_ON == PORT_SUPPORT_MULTICORE)
-
-            Port_RegValueType u32UsedCoreId = (Port_RegValueType)pConfigOnePin->u32Pcr.uPcrRegValue.DWP;
-
-            /* Get the current CoreID*/
-            uint8 u8CurrentCoreID = GET_CPU_ID();
-
-            uint8 u8CurrentCoreIDMask = ((uint8)1 << u8CurrentCoreID);
-
-            if (0u == ((uint32)u8CurrentCoreIDMask & u32UsedCoreId))
-            {
-                if (E_OK == Port_GetLock(PORT_SETPINDIRECTION_ID, ePort, u8Pin))
-                {
-#endif
-                    if (PORT_GPIO_MODE == ((Port_PinModeType)((u32PinRegValue & PORT_PCR_MUX_MASK) >> PORT_PCR_MUX_SHIFT)))
-                    {
-                        Port_LL_SetPinDirection(ePort, u8Pin, Direction);
-                    }
-                    /* Direction changeability is NOT supported */
-                    else
-                    {
-#if (STD_ON == PORT_DEV_ERROR_DETECT)
-                        (void)Port_ReportDetError((uint8)PORT_SETPINDIRECTION_ID, (uint8)PORT_E_DIRECTION_UNCHANGEABLE);
-#endif /* (STD_ON == PORT_DEV_ERROR_DETECT) */
-                    }
-#if (STD_ON == PORT_SUPPORT_MULTICORE)
-
-                    Port_ReleaseLock(ePort, u32UsedCoreId, u8Pin);
-                }
-            }
-#endif
-        }
+      }
+  #endif
     }
+  }
 }
 #endif /* (STD_ON == PORT_SET_PIN_DIRECTION_API) */
 
@@ -427,103 +415,87 @@ PORT_TEXT_SECTION void Port_SetPinDirection(Port_PinType Pin, Port_PinDirectionT
 * @implements  Port_SetPinMode_Activity
 * @api
 */
-PORT_TEXT_SECTION void Port_SetPinMode(Port_PinType PinId, Port_PinModeType PinMuxMode)
-{
-    /* PRQA S 3678 ++ #Misra-C:2012 Rule-8.13 A pointer should point to a const-qualified type whenever possible
-     * Reason: In specific condition,this pointer will be changed.Thus it can not be const */
-    Port_PinConfigType *pConfigOnePin = NULL_PTR;
-    /* PRQA S 3678 -- */
-    /* PRQA S 4342 ++ #Misra-C:2012 Rule-10.5 The value of an expression should not be cast to an inappropriate essential type
-    * Reason: No problem doing this as the value is within range of the cast type. */
-    Port_Number ePort  = (Port_Number) PORT_DRV_PORTID_U32(PinId);
-    /* PRQA S 4342 -- */
-    Port_PinNumber u8Pin = (Port_PinNumber) PORT_DRV_CHANNEL_U32(PinId);
+PORT_TEXT_SECTION void Port_SetPinMode(Port_PinType PinId, Port_PinModeType PinMuxMode) {
+  /* PRQA S 3678 ++ #Misra-C:2012 Rule-8.13 A pointer should point to a const-qualified type whenever possible
+   * Reason: In specific condition,this pointer will be changed.Thus it can not be const */
+  Port_PinConfigType *pConfigOnePin = NULL_PTR;
+  /* PRQA S 3678 -- */
+  /* PRQA S 4342 ++ #Misra-C:2012 Rule-10.5 The value of an expression should not be cast to an inappropriate essential type
+   * Reason: No problem doing this as the value is within range of the cast type. */
+  Port_Number ePort = (Port_Number)PORT_DRV_PORTID_U32(PinId);
+  /* PRQA S 4342 -- */
+  Port_PinNumber u8Pin = (Port_PinNumber)PORT_DRV_CHANNEL_U32(PinId);
 
-#if (STD_ON == PORT_DEV_ERROR_DETECT)
+  #if (STD_ON == PORT_DEV_ERROR_DETECT)
 
-    /* Check port pin validity */
-    if (PinId >= MAX_PORT_PIN_NUM_U16)
-    {
-        (void)Port_ReportDetError((uint8)PORT_SETPINMODE_ID, (uint8)PORT_E_PARAM_PIN);
-    }
-    /* Check if port is initialized */
-    else if (NULL_PTR == Port_ConfigPorts)
-    {
-        (void)Port_ReportDetError((uint8)PORT_SETPINMODE_ID, (uint8)PORT_E_UNINIT);
-    }
-    else
-#endif /* (STD_ON == PORT_DEV_ERROR_DETECT) */
-    {
-        if (PIN_MODE_OPTIONS_U8 > PinMuxMode)
-        {
-            /* Get the port pin config */
-            pConfigOnePin = Port_LL_GetPinConfigPtr(ePort, u8Pin, Port_ConfigPorts);
+  /* Check port pin validity */
+  if (PinId >= MAX_PORT_PIN_NUM_U16) {
+    (void)Port_ReportDetError((uint8)PORT_SETPINMODE_ID, (uint8)PORT_E_PARAM_PIN);
+  }
+  /* Check if port is initialized */
+  else if (NULL_PTR == Port_ConfigPorts) {
+    (void)Port_ReportDetError((uint8)PORT_SETPINMODE_ID, (uint8)PORT_E_UNINIT);
+  } else
+  #endif /* (STD_ON == PORT_DEV_ERROR_DETECT) */
+  {
+    if (PIN_MODE_OPTIONS_U8 > PinMuxMode) {
+      /* Get the port pin config */
+      pConfigOnePin = Port_LL_GetPinConfigPtr(ePort, u8Pin, Port_ConfigPorts);
 
-            if ((boolean)TRUE == (boolean)pConfigOnePin->tConfigPinFlag.bModeChangableFlag)
-            {
-                Port_PinDirectionType eDirection = (Port_PinDirectionType) pConfigOnePin->ePddr;
+      if ((boolean)TRUE == (boolean)pConfigOnePin->tConfigPinFlag.bModeChangableFlag) {
+        Port_PinDirectionType eDirection = (Port_PinDirectionType)pConfigOnePin->ePddr;
 
-#if (STD_ON == PORT_SUPPORT_MULTICORE)
+  #if (STD_ON == PORT_SUPPORT_MULTICORE)
 
-                Port_RegValueType u32UsedCoreId = (Port_RegValueType)pConfigOnePin->u32Pcr.uPcrRegValue.DWP;
+        Port_RegValueType u32UsedCoreId = (Port_RegValueType)pConfigOnePin->u32Pcr.uPcrRegValue.DWP;
 
-                /* Get the current CoreID*/
-                uint8 u8CurrentCoreID = GET_CPU_ID();
+        /* Get the current CoreID*/
+        uint8 u8CurrentCoreID = GET_CPU_ID();
 
-                uint8 u8CurrentCoreIDMask = ((uint8)1 << u8CurrentCoreID);
+        uint8 u8CurrentCoreIDMask = ((uint8)1 << u8CurrentCoreID);
 
-                if (0u == ((uint32)u8CurrentCoreIDMask & u32UsedCoreId))
-                {
-                    if (E_OK == Port_GetLock(PORT_SETPINMODE_ID, ePort, u8Pin))
-                    {
-#endif
-                        /* Check if desired mode is valid for selected pin */
-                        if (0u != ((uint8) kPortPinsDescription[PinId] & (uint8)(1UL << PinMuxMode)))
-                        {
-                            switch (PinMuxMode)
-                            {
-                                case PORT_GPIO_MODE:
-                                    if ((PORT_PIN_IN != eDirection) && (PORT_PIN_HIGH_Z != eDirection))
-                                    {
-                                        Port_LL_SetGpioPinOutput(ePort, u8Pin, pConfigOnePin);
-                                    }
-                                    Port_LL_SetPinDirection(ePort, u8Pin, eDirection);
-                                    break;
+        if (0u == ((uint32)u8CurrentCoreIDMask & u32UsedCoreId)) {
+          if (E_OK == Port_GetLock(PORT_SETPINMODE_ID, ePort, u8Pin)) {
+  #endif
+            /* Check if desired mode is valid for selected pin */
+            if (0u != ((uint8)kPortPinsDescription[PinId] & (uint8)(1UL << PinMuxMode))) {
+              switch (PinMuxMode) {
+                case PORT_GPIO_MODE:
+                  if ((PORT_PIN_IN != eDirection) && (PORT_PIN_HIGH_Z != eDirection)) {
+                    Port_LL_SetGpioPinOutput(ePort, u8Pin, pConfigOnePin);
+                  }
+                  Port_LL_SetPinDirection(ePort, u8Pin, eDirection);
+                  break;
 
-                                default:
-                                    /* do nothing */
-                                    break;
-                            }
-                            /* Sets the port pin mode */
-                            Port_LL_SetPinMode(ePort, PinMuxMode, pConfigOnePin);
-                        }
-                        else
-                        {
-#if (STD_ON == PORT_DEV_ERROR_DETECT)
-                            (void)Port_ReportDetError((uint8)PORT_SETPINMODE_ID, (uint8)PORT_E_PARAM_INVALID_MODE);
-#endif
-                        }
-#if (STD_ON == PORT_SUPPORT_MULTICORE)
-
-                        Port_ReleaseLock(ePort, u32UsedCoreId, u8Pin);
-                    }
-                }
-#endif
+                default:
+                  /* do nothing */
+                  break;
+              }
+              /* Sets the port pin mode */
+              Port_LL_SetPinMode(ePort, PinMuxMode, pConfigOnePin);
+            } else {
+  #if (STD_ON == PORT_DEV_ERROR_DETECT)
+              (void)Port_ReportDetError((uint8)PORT_SETPINMODE_ID, (uint8)PORT_E_PARAM_INVALID_MODE);
+  #endif
             }
-            else
-            {
-#if (STD_ON == PORT_DEV_ERROR_DETECT)
-                (void)Port_ReportDetError((uint8)PORT_SETPINMODE_ID, (uint8)PORT_E_MODE_UNCHANGEABLE);
-#endif
-            }
+  #if (STD_ON == PORT_SUPPORT_MULTICORE)
+
+            Port_ReleaseLock(ePort, u32UsedCoreId, u8Pin);
+          }
         }
-#if (STD_ON == PORT_DEV_ERROR_DETECT)
-        else
-        {
-            (void)Port_ReportDetError((uint8)PORT_SETPINMODE_ID, (uint8)PORT_E_PARAM_INVALID_MODE);
-        }
-#endif
+  #endif
+      } else {
+  #if (STD_ON == PORT_DEV_ERROR_DETECT)
+        (void)Port_ReportDetError((uint8)PORT_SETPINMODE_ID, (uint8)PORT_E_MODE_UNCHANGEABLE);
+  #endif
+      }
     }
+  #if (STD_ON == PORT_DEV_ERROR_DETECT)
+    else {
+      (void)Port_ReportDetError((uint8)PORT_SETPINMODE_ID, (uint8)PORT_E_PARAM_INVALID_MODE);
+    }
+  #endif
+  }
 }
 #endif /* (STD_ON == PORT_SET_PIN_MODE_API) */
 

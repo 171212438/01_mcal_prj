@@ -63,7 +63,6 @@
                 "${workspaceFolder}/MCAL/Src/Crc/include",
                 "${workspaceFolder}/MCAL/Src/SchM/include",
                 "${workspaceFolder}/_MCAL_multicore_generate_8M/include",
-                "${workspaceFolder}/_Compile_Related_Files/Common/Include",
                 "${workspaceFolder}/_Compile_Related_Files/Systick/include",
                 "${workspaceFolder}/_Compile_Related_Files/Det/include",
                 "${workspaceFolder}/_BSW_generate/NvM/include",

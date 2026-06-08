@@ -246,9 +246,8 @@ typedef struct {
  * 
  * @return type value
  */
-LOCAL_INLINE uint32  MPU_HWA_Get_Type(void)
-{
-   return CORTEX_MPU->MPU_TYPE;
+LOCAL_INLINE uint32 MPU_HWA_Get_Type(void) {
+  return CORTEX_MPU->MPU_TYPE;
 }
 
 /**
@@ -257,7 +256,7 @@ LOCAL_INLINE uint32  MPU_HWA_Get_Type(void)
  *
  */
 LOCAL_INLINE void MPU_HWA_Fault_Disable(void) {
-  FC7XXX_SCB->SHCSR &= ~((uint32)FC7XXX_SCB_SHCSR_MEMFAULTENA_MASK);
+  FC7XXX_SCB->SHCSR &= ~((uint32)FC7XXX_SCB_SHCSR_MEMFAULTENA_MASK);  /* disable MemManage fault exception */
 }
 
 /**
@@ -265,9 +264,8 @@ LOCAL_INLINE void MPU_HWA_Fault_Disable(void) {
  *
  *
  */
-LOCAL_INLINE void  MPU_HWA_Fault_Enable(void)
-{
-    FC7XXX_SCB->SHCSR |= (uint32)FC7XXX_SCB_SHCSR_MEMFAULTENA_MASK;
+LOCAL_INLINE void MPU_HWA_Fault_Enable(void) {
+  FC7XXX_SCB->SHCSR |= (uint32)FC7XXX_SCB_SHCSR_MEMFAULTENA_MASK; /* enable MemManage fault exception */
 }
 
 /**
@@ -276,9 +274,8 @@ LOCAL_INLINE void  MPU_HWA_Fault_Enable(void)
  * @param u32RegValue   the value write to register
  * @return LOCAL_INLINE 
  */
-LOCAL_INLINE void  MPU_HWA_Set_CR(uint32 u32RegValue)
-{
-   CORTEX_MPU->MPU_CTRL = u32RegValue;
+LOCAL_INLINE void MPU_HWA_Set_CR(uint32 u32RegValue) {
+  CORTEX_MPU->MPU_CTRL = u32RegValue;
 }
 
 /**
@@ -308,9 +305,8 @@ LOCAL_INLINE void MPU_HWA_Set_BAR(uint32 u32RegValue) {
  * @param u32RegValue the value write to registe
  * @return LOCAL_INLINE 
  */
-LOCAL_INLINE void  MPU_HWA_Set_ASR(uint32 u32RegValue)
-{
-   CORTEX_MPU->MPU_RASR  = u32RegValue;
+LOCAL_INLINE void MPU_HWA_Set_ASR(uint32 u32RegValue) {
+  CORTEX_MPU->MPU_RASR = u32RegValue;
 }
 
 
